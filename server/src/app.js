@@ -19,7 +19,7 @@ app.get('/api/health', (req, res) => {
 // Routes get mounted here as they are built:
 app.use('/api/auth', require('./routes/auth'));
 app.use('/api/readings', require('./routes/readings'));
-// app.use('/api/reports', require('./routes/reports'));
+app.use('/api/reports', require('./routes/reports'));
 
 app.use(notFound);
 app.use(errorHandler);

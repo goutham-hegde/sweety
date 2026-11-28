@@ -39,4 +39,28 @@ function addDays(date, days) {
   return d.toISOString().slice(0, 10);
 }
 
-module.exports = { isValidDate, todayIn, addDays, daysInMonth, isLeapYear };
+const pad = (n, width = 2) => String(n).padStart(width, '0');
+const format = (year, month, day) => `${pad(year, 4)}-${pad(month)}-${pad(day)}`;
+
+// The three report windows for a 'YYYY-MM-DD' date, each as an inclusive [from, to] pair:
+//   daily         that day
+//   monthToDate   the 1st of that month up to that day
+//   previousMonth the whole calendar month before it
+// getReportRanges('2026-10-15') →
+//   { daily: ['2026-10-15', '2026-10-15'], monthToDate: ['2026-10-01', '2026-10-15'],
+//     previousMonth: ['2026-09-01', '2026-09-30'] }
+function getReportRanges(date) {
+  const [year, month] = date.split('-').map(Number);
+  const prevYear = month === 1 ? year - 1 : year;
+  const prevMonth = month === 1 ? 12 : month - 1;
+  return {
+    daily: [date, date],
+    monthToDate: [format(year, month, 1), date],
+    previousMonth: [
+      format(prevYear, prevMonth, 1),
+      format(prevYear, prevMonth, daysInMonth(prevYear, prevMonth)),
+    ],
+  };
+}
+
+module.exports = { isValidDate, todayIn, addDays, daysInMonth, isLeapYear, getReportRanges };

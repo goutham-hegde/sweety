@@ -1,4 +1,55 @@
-const { isValidDate, todayIn, addDays } = require('../src/utils/dates');
+const { isValidDate, todayIn, addDays, getReportRanges } = require('../src/utils/dates');
+
+describe('getReportRanges', () => {
+  it.each([
+    ['mid-month', '2026-10-15', ['2026-10-01', '2026-10-15'], ['2026-09-01', '2026-09-30']],
+    [
+      'the 1st of a month',
+      '2026-10-01',
+      ['2026-10-01', '2026-10-01'],
+      ['2026-09-01', '2026-09-30'],
+    ],
+    [
+      'the last day of a month',
+      '2026-10-31',
+      ['2026-10-01', '2026-10-31'],
+      ['2026-09-01', '2026-09-30'],
+    ],
+    [
+      'January, so December of the previous year',
+      '2027-01-31',
+      ['2027-01-01', '2027-01-31'],
+      ['2026-12-01', '2026-12-31'],
+    ],
+    ['1 January', '2027-01-01', ['2027-01-01', '2027-01-01'], ['2026-12-01', '2026-12-31']],
+    [
+      'March in a leap year, so a 29-day February',
+      '2028-03-10',
+      ['2028-03-01', '2028-03-10'],
+      ['2028-02-01', '2028-02-29'],
+    ],
+    [
+      '31 March, so a 28-day February',
+      '2026-03-31',
+      ['2026-03-01', '2026-03-31'],
+      ['2026-02-01', '2026-02-28'],
+    ],
+    [
+      'March 2100, not a leap year',
+      '2100-03-01',
+      ['2100-03-01', '2100-03-01'],
+      ['2100-02-01', '2100-02-28'],
+    ],
+    [
+      'May, so a 30-day April',
+      '2026-05-20',
+      ['2026-05-01', '2026-05-20'],
+      ['2026-04-01', '2026-04-30'],
+    ],
+  ])('%s (%s)', (_label, date, monthToDate, previousMonth) => {
+    expect(getReportRanges(date)).toEqual({ daily: [date, date], monthToDate, previousMonth });
+  });
+});
 
 describe('todayIn', () => {
   it('uses the given timezone, not UTC', () => {
