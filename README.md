@@ -8,6 +8,9 @@ viewing daily and monthly reports.
 - Edit readings in place, delete with undo.
 - Reports for any date: **that day**, **the month so far**, and **the previous month** (count, min, max, average).
 - Each user sees only their own data.
+- **Doctor role:** a patient can choose one doctor, who can then view (not change) that patient's
+  readings, reports and chart data.
+- Chart data for any month, and pagination for long reading lists.
 
 **Stack:** React 19 + Vite, Express 5 (Node.js), PostgreSQL 17 (Docker), raw SQL with `pg`,
 JWT in an httpOnly cookie, Jest + Supertest.
@@ -36,7 +39,7 @@ cp .env.example .env        # Windows cmd: copy .env.example .env
 #   node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
 npm install
 npm run migrate
-npm run seed                # optional: adds the demo user below
+npm run seed                # optional: adds the demo users below
 npm run dev                 # http://localhost:4100
 
 # 3. Web app (in a second terminal)
@@ -51,12 +54,16 @@ Open **http://localhost:5180**.
 
 After `npm run seed`:
 
-| Email                | Password    |
-| -------------------- | ----------- |
-| `sweety@example.com` | `sweety123` |
+| Role    | Name       | Email                   | Password    |
+| ------- | ---------- | ----------------------- | ----------- |
+| Patient | Sweety     | `sweety@example.com`    | `sweety123` |
+| Doctor  | Dr. Sweety | `dr.sweety@example.com` | `sweety123` |
+| Doctor  | Dr. Rao    | `dr.rao@example.com`    | `sweety123` |
 
-The demo user has readings for last month and this month up to today, including days with fewer than
-four readings and a few days with none. Running `npm run seed` again resets the demo user.
+The demo patient has readings for last month and this month up to today, including days with fewer
+than four readings and a few days with none, and has chosen Dr. Sweety as their doctor. Doctors can
+only be created by the seed script (registering always creates a patient). Running `npm run seed`
+again resets the demo users.
 
 ## Tests
 
@@ -90,29 +97,56 @@ All endpoints are under `/api`. Errors always have the shape
 `{ "error": { "message": "...", "field": "..." } }`, where `field` is present when the error belongs
 to one input.
 
-| Method   | Path                        | Description                                                   |
-| -------- | --------------------------- | ------------------------------------------------------------- |
-| `POST`   | `/auth/register`            | `{ name, email, password }` → 201 `{ user }`, sets the cookie |
-| `POST`   | `/auth/login`               | `{ email, password }` → `{ user }`, sets the cookie           |
-| `POST`   | `/auth/logout`              | Clears the cookie → 204                                       |
-| `GET`    | `/auth/me`                  | The logged-in user → `{ user }`, or 401                       |
-| `GET`    | `/readings?date=YYYY-MM-DD` | One day's readings, in slot order → `{ readings }`            |
-| `GET`    | `/readings?from=...&to=...` | A date range (either end optional); no filter returns all     |
-| `POST`   | `/readings`                 | `{ date, slot, value }` → 201 `{ reading }`                   |
-| `PUT`    | `/readings/:id`             | `{ date, slot, value }` → `{ reading }`                       |
-| `DELETE` | `/readings/:id`             | → 204                                                         |
-| `GET`    | `/reports?date=YYYY-MM-DD`  | `{ date, daily, monthToDate, previousMonth, readings }`       |
-| `GET`    | `/health`                   | `{ ok: true }`                                                |
+| Method | Path             | Description                                                   |
+| ------ | ---------------- | ------------------------------------------------------------- |
+| `POST` | `/auth/register` | `{ name, email, password }` → 201 `{ user }`, sets the cookie |
+| `POST` | `/auth/login`    | `{ email, password }` → `{ user }`, sets the cookie           |
+| `POST` | `/auth/logout`   | Clears the cookie → 204                                       |
+| `GET`  | `/auth/me`       | The logged-in user → `{ user }`, or 401                       |
+| `GET`  | `/health`        | `{ ok: true }`                                                |
+
+**Patients**
+
+| Method   | Path                           | Description                                                 |
+| -------- | ------------------------------ | ----------------------------------------------------------- |
+| `GET`    | `/readings?date=YYYY-MM-DD`    | One day's readings, in slot order → `{ readings }`          |
+| `GET`    | `/readings?from=...&to=...`    | A date range (either end optional); no filter returns all   |
+| `POST`   | `/readings`                    | `{ date, slot, value }` → 201 `{ reading }`                 |
+| `PUT`    | `/readings/:id`                | `{ date, slot, value }` → `{ reading }`                     |
+| `DELETE` | `/readings/:id`                | → 204                                                       |
+| `GET`    | `/reports?date=YYYY-MM-DD`     | `{ date, daily, monthToDate, previousMonth, readings }`     |
+| `GET`    | `/reports/chart?month=YYYY-MM` | `{ month, days: [{ date, count, min, max, avg }] }`         |
+| `GET`    | `/doctors`                     | The doctors to choose from → `{ doctors: [{ id, name }] }`  |
+| `GET`    | `/my-doctor`                   | `{ doctor: { id, name } }`, or `{ doctor: null }`           |
+| `PUT`    | `/my-doctor`                   | `{ doctorId }` → `{ doctor }` (replaces the current doctor) |
+| `DELETE` | `/my-doctor`                   | Removes the doctor → 204                                    |
+
+**Doctors** (read-only, only for patients who chose this doctor)
+
+| Method | Path                            | Description                                  |
+| ------ | ------------------------------- | -------------------------------------------- |
+| `GET`  | `/doctor/patients`              | `{ patients: [{ id, name, email }] }`        |
+| `GET`  | `/doctor/patients/:id/readings` | Same options and response as `GET /readings` |
+| `GET`  | `/doctor/patients/:id/reports`  | Same as `GET /reports`                       |
+| `GET`  | `/doctor/patients/:id/chart`    | Same as `GET /reports/chart`                 |
 
 Everything except `/auth/*` and `/health` needs the login cookie. `slot` is one of `morning_fasting`,
 `after_breakfast`, `after_lunch`, `after_dinner`. Each report summary is
 `{ from, to, count, min, max, avg }`; for an empty period `count` is 0 and the others are `null`.
+The chart lists every day of the month, with the same nulls on days without readings.
+
+**Reading lists** (`GET /readings` and the doctor's `/readings`) also accept:
+
+- `order=asc|desc`: oldest first (default) or newest first.
+- `page` and `limit` (1–100, default 20): when either is given, the response also has
+  `pagination: { page, limit, total, totalPages }`. Without them, all matching readings are returned.
 
 | Status | When                                                                                |
 | ------ | ----------------------------------------------------------------------------------- |
 | 400    | Invalid input (missing or out-of-range value, future or invalid date, unknown slot) |
 | 401    | Not logged in, or wrong email/password                                              |
-| 404    | The reading doesn't exist **or belongs to another user**                            |
+| 403    | Wrong role: a doctor on a patient route, or a patient on a doctor route             |
+| 404    | The reading or patient doesn't exist **or belongs to someone else**                 |
 | 409    | Email already registered; slot already used that day; 4 readings already that day   |
 | 429    | Too many login/register attempts (20 per 15 minutes per IP)                         |
 
@@ -127,9 +161,9 @@ server/
     config.js               environment variables
     constants.js            slots, limits
     db/                     pg pool, migration runner, migrations/*.sql
-    middleware/             requireAuth, error handler
-    routes/                 auth, readings, reports
-    services/               SQL for readings and reports
+    middleware/             requireAuth, requireRole, error handler
+    routes/                 auth, readings, reports, myDoctor (patients), doctor (doctors)
+    services/               SQL for readings, reports and doctors
     validation/             input checks (pure functions)
     utils/                  dates, token, auth cookie, HttpError
   scripts/seed.js           demo data
@@ -169,6 +203,11 @@ client/
 - **Colour bands** (Low < 70, In range 70–180, High > 180 mg/dl) are only a visual aid, not medical
   advice.
 - **Emails** are case-insensitive: they are stored in lowercase.
+- **Doctors.** A patient chooses their own doctor, one at a time, and can remove them; that choice is the
+  patient's consent. A doctor can only view, never change, data, and only for patients who chose them.
+  Any other patient returns **404**, like a missing one. Doctors can't register themselves: they are
+  created by the seed script, since a real app would need to verify them. Doctors don't record readings
+  of their own, so the patient routes return **403** for them.
 - In the web app, slots already used that day stay clickable (greyed out, marked "added"), so the
   slot and 4-per-day messages can actually be seen; the date picker blocks future days.
 
@@ -181,5 +220,6 @@ client/
   table or refresh tokens would allow "log out everywhere".
 - **A CSRF token** on top of `SameSite=Lax` cookies.
 - **Share the slot list and validation rules** between server and client instead of keeping two copies.
-- **Charts and trends**, CSV export, and a doctor role that can view assigned patients.
+- **Doctor accounts with verification** (an admin approving doctors) instead of seed-only doctors.
+- **CSV export** of readings.
 - **Deployment** (hosted database, API and web app).

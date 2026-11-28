@@ -15,19 +15,57 @@ function slotTakenError(slot) {
   return new HttpError(409, `You already have ${article} ${label} reading for this date.`, 'slot');
 }
 
-// Readings for one user, oldest first and in slot order within a day.
-// `from` and `to` are optional inclusive 'YYYY-MM-DD' bounds.
-async function listReadings(userId, { from, to } = {}) {
+const RANGE_FILTER = `user_id = $1
+        AND ($2::date IS NULL OR reading_date >= $2)
+        AND ($3::date IS NULL OR reading_date <= $3)`;
+
+// Readings for one user in time order: by date, then by slot within a day.
+//   from, to      optional inclusive 'YYYY-MM-DD' bounds
+//   order         'asc' (oldest first, default) or 'desc' (newest first)
+//   page, limit   optional pagination; both must be given together
+async function listReadings(userId, { from, to, order = 'asc', page, limit } = {}) {
+  // Only ever one of two fixed strings, never user input, so it is safe to put in the SQL.
+  const dir = order === 'desc' ? 'DESC' : 'ASC';
+  const params = [userId, from ?? null, to ?? null, SLOT_KEYS];
+  let paging = '';
+  if (page && limit) {
+    params.push(limit, (page - 1) * limit);
+    paging = 'LIMIT $5 OFFSET $6';
+  }
   const { rows } = await pool.query(
     `SELECT ${COLUMNS}
        FROM readings
-      WHERE user_id = $1
-        AND ($2::date IS NULL OR reading_date >= $2)
-        AND ($3::date IS NULL OR reading_date <= $3)
-      ORDER BY reading_date, array_position($4::text[], slot)`,
-    [userId, from ?? null, to ?? null, SLOT_KEYS],
+      WHERE ${RANGE_FILTER}
+      ORDER BY reading_date ${dir}, array_position($4::text[], slot) ${dir}
+      ${paging}`,
+    params,
   );
   return rows;
+}
+
+// How many readings listReadings would return without pagination.
+async function countReadings(userId, { from, to } = {}) {
+  const { rows } = await pool.query(
+    `SELECT count(*)::int AS n FROM readings WHERE ${RANGE_FILTER}`,
+    [userId, from ?? null, to ?? null],
+  );
+  return rows[0].n;
+}
+
+// The GET /readings response: { readings }, plus { pagination } when a page was asked for.
+async function readingsResponse(userId, query) {
+  const readings = await listReadings(userId, query);
+  if (!query.page) return { readings };
+  const total = await countReadings(userId, query);
+  return {
+    readings,
+    pagination: {
+      page: query.page,
+      limit: query.limit,
+      total,
+      totalPages: Math.ceil(total / query.limit),
+    },
+  };
 }
 
 // The "4 per day" and "one per slot" rules, checked before writing so the user gets a
@@ -100,4 +138,12 @@ async function deleteReading(userId, id) {
   if (rowCount === 0) throw new HttpError(404, NOT_FOUND);
 }
 
-module.exports = { listReadings, createReading, updateReading, deleteReading, NOT_FOUND };
+module.exports = {
+  listReadings,
+  countReadings,
+  readingsResponse,
+  createReading,
+  updateReading,
+  deleteReading,
+  NOT_FOUND,
+};

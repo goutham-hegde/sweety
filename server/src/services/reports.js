@@ -1,5 +1,5 @@
 const pool = require('../db/pool');
-const { getReportRanges } = require('../utils/dates');
+const { getReportRanges, daysInMonth } = require('../utils/dates');
 const { listReadings } = require('./readings');
 
 const RANGE_NAMES = ['daily', 'monthToDate', 'previousMonth'];
@@ -47,4 +47,35 @@ async function getReport(userId, date) {
   return report;
 }
 
-module.exports = { getReport };
+// Per-day numbers for a line chart of one month ('YYYY-MM'): every day of the month is listed,
+// with count 0 and nulls on days without readings, so the chart can show gaps.
+async function getChart(userId, month) {
+  const [year, m] = month.split('-').map(Number);
+  const first = `${month}-01`;
+  const last = `${month}-${String(daysInMonth(year, m)).padStart(2, '0')}`;
+
+  const { rows } = await pool.query(
+    `SELECT d::date                          AS date,
+            COUNT(x.id)                      AS count,
+            MIN(x.value)                     AS min,
+            MAX(x.value)                     AS max,
+            ROUND(AVG(x.value)::numeric, 1)  AS avg
+       FROM generate_series($2::date, $3::date, interval '1 day') AS d
+       LEFT JOIN readings x
+              ON x.user_id = $1
+             AND x.reading_date = d::date
+      GROUP BY d
+      ORDER BY d`,
+    [userId, first, last],
+  );
+
+  return {
+    month,
+    days: rows.map((row) => {
+      const { count, min, max, avg } = toSummary([row.date, row.date], row);
+      return { date: row.date, count, min, max, avg };
+    }),
+  };
+}
+
+module.exports = { getReport, getChart };

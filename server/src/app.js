@@ -16,10 +16,11 @@ app.get('/api/health', (req, res) => {
   res.json({ ok: true });
 });
 
-// Routes get mounted here as they are built:
 app.use('/api/auth', require('./routes/auth'));
 app.use('/api/readings', require('./routes/readings'));
 app.use('/api/reports', require('./routes/reports'));
+app.use('/api', require('./routes/myDoctor')); // /api/doctors and /api/my-doctor (patients)
+app.use('/api/doctor', require('./routes/doctor')); // /api/doctor/patients/... (doctors)
 
 app.use(notFound);
 app.use(errorHandler);

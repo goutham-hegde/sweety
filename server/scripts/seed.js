@@ -1,5 +1,6 @@
-// Creates the demo user with readings for last month and this month up to today.
-// Safe to run again: it deletes the demo user (and, by cascade, their readings) first.
+// Creates the demo patient with readings for last month and this month up to today, plus two
+// demo doctors (the only way doctors are created). The patient starts with Dr. Sweety as doctor.
+// Safe to run again: it deletes the demo users (and, by cascade, their readings) first.
 // The values come from a fixed-seed random generator, so every run produces the same data
 // (shifted to the current dates).
 //
@@ -11,6 +12,10 @@ const { SLOT_KEYS } = require('../src/constants');
 const { todayIn, addDays, getReportRanges } = require('../src/utils/dates');
 
 const DEMO = { name: 'Sweety', email: 'sweety@example.com', password: 'sweety123' };
+const DOCTORS = [
+  { name: 'Dr. Sweety', email: 'dr.sweety@example.com', password: 'sweety123' },
+  { name: 'Dr. Rao', email: 'dr.rao@example.com', password: 'sweety123' },
+];
 
 // Small deterministic PRNG (mulberry32), so the demo data is repeatable.
 function random(seed) {
@@ -62,12 +67,26 @@ async function seed() {
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
-    await client.query('DELETE FROM users WHERE email = $1', [DEMO.email]);
+    await client.query('DELETE FROM users WHERE email = ANY($1)', [
+      [DEMO.email, ...DOCTORS.map((d) => d.email)],
+    ]);
+
+    const doctorIds = [];
+    for (const doc of DOCTORS) {
+      const { rows: inserted } = await client.query(
+        `INSERT INTO users (name, email, password_hash, role)
+         VALUES ($1, $2, $3, 'doctor') RETURNING id`,
+        [doc.name, doc.email, await bcrypt.hash(doc.password, 12)],
+      );
+      doctorIds.push(inserted[0].id);
+    }
+
     const {
       rows: [user],
     } = await client.query(
-      'INSERT INTO users (name, email, password_hash) VALUES ($1, $2, $3) RETURNING id',
-      [DEMO.name, DEMO.email, await bcrypt.hash(DEMO.password, 12)],
+      `INSERT INTO users (name, email, password_hash, doctor_id)
+       VALUES ($1, $2, $3, $4) RETURNING id`,
+      [DEMO.name, DEMO.email, await bcrypt.hash(DEMO.password, 12), doctorIds[0]],
     );
     await client.query(
       `INSERT INTO readings (user_id, reading_date, slot, value)
@@ -83,7 +102,8 @@ async function seed() {
   }
 
   console.log(`Seeded ${rows.length} readings from ${previousMonth[0]} to ${today}.`);
-  console.log(`Log in as ${DEMO.email} / ${DEMO.password}`);
+  console.log(`Patient: ${DEMO.email} / ${DEMO.password}`);
+  for (const doc of DOCTORS) console.log(`Doctor:  ${doc.email} / ${doc.password}`);
 }
 
 seed()
