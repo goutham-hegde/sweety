@@ -1,21 +1,34 @@
-import { useEffect, useState } from 'react';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
+import { AuthProvider } from './auth/AuthContext';
+import { ProtectedRoute, PublicOnlyRoute } from './auth/routes';
+import Layout from './components/Layout';
+import Login from './pages/Login';
+import Register from './pages/Register';
+import Readings from './pages/Readings';
+import Reports from './pages/Reports';
+import NotFound from './pages/NotFound';
 
-// Placeholder: proves the client can reach the API through the Vite proxy.
-// Replaced by the real app in CP6.
 export default function App() {
-  const [status, setStatus] = useState('checking...');
-
-  useEffect(() => {
-    fetch('/api/health')
-      .then((r) => r.json())
-      .then((d) => setStatus(d.ok ? 'API connected' : 'API error'))
-      .catch(() => setStatus('API not reachable'));
-  }, []);
-
   return (
-    <main>
-      <h1>Sweety</h1>
-      <p>{status}</p>
-    </main>
+    <BrowserRouter>
+      <AuthProvider>
+        <Routes>
+          <Route element={<PublicOnlyRoute />}>
+            <Route path="/login" element={<Login />} />
+            <Route path="/register" element={<Register />} />
+          </Route>
+
+          <Route element={<ProtectedRoute />}>
+            <Route element={<Layout />}>
+              <Route path="/readings" element={<Readings />} />
+              <Route path="/reports" element={<Reports />} />
+            </Route>
+          </Route>
+
+          <Route path="/" element={<Navigate to="/readings" replace />} />
+          <Route path="*" element={<NotFound />} />
+        </Routes>
+      </AuthProvider>
+    </BrowserRouter>
   );
 }
