@@ -11,10 +11,10 @@ const config = require('../src/config');
 const { SLOT_KEYS } = require('../src/constants');
 const { todayIn, addDays, getReportRanges } = require('../src/utils/dates');
 
-const DEMO = { name: 'Sweety', email: 'sweety@example.com', password: 'sweety123' };
+const DEMO = { name: 'Sweety', email: 'sweety@example.com', password: 'sweety*123' };
 const DOCTORS = [
-  { name: 'Dr. Sweety', email: 'dr.sweety@example.com', password: 'sweety123' },
-  { name: 'Dr. Rao', email: 'dr.rao@example.com', password: 'sweety123' },
+  { name: 'Dr. Sweety', email: 'dr.sweety@example.com', password: 'sweety*123' },
+  { name: 'Dr. Rao', email: 'dr.rao@example.com', password: 'sweety*123' },
 ];
 
 // Small deterministic PRNG (mulberry32), so the demo data is repeatable.

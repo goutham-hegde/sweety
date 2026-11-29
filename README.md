@@ -88,9 +88,9 @@ After `npm run seed`:
 
 | Role    | Name       | Email                   | Password    |
 | ------- | ---------- | ----------------------- | ----------- |
-| Patient | Sweety     | `sweety@example.com`    | `sweety123` |
-| Doctor  | Dr. Sweety | `dr.sweety@example.com` | `sweety123` |
-| Doctor  | Dr. Rao    | `dr.rao@example.com`    | `sweety123` |
+| Patient | Sweety     | `sweety@example.com`    | `sweety*123` |
+| Doctor  | Dr. Sweety | `dr.sweety@example.com` | `sweety*123` |
+| Doctor  | Dr. Rao    | `dr.rao@example.com`    | `sweety*123` |
 
 The demo patient has readings for last month and this month up to today, including days with fewer
 than four readings and a few days with none, and has chosen Dr. Sweety as their doctor. Doctors can

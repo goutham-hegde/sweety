@@ -9,8 +9,8 @@ import { validateLogin } from '../validation';
 // The seeded demo logins (server/scripts/seed.js), offered on the login page in the local development
 // version only. Production builds (Docker) leave this out entirely; the README lists them instead.
 const DEMO = {
-  patient: { email: 'sweety@example.com', password: 'sweety123' },
-  doctor: { email: 'dr.sweety@example.com', password: 'sweety123' },
+  patient: { email: 'sweety@example.com', password: 'sweety*123' },
+  doctor: { email: 'dr.sweety@example.com', password: 'sweety*123' },
 };
 
 function DemoAccount({ role, onUse }) {

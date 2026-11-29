@@ -29,7 +29,7 @@ function openApp(path) {
   return userEvent.setup();
 }
 
-async function fillIn(user, email = 'dr.sweety@example.com', password = 'sweety123') {
+async function fillIn(user, email = 'dr.sweety@example.com', password = 'sweety*123') {
   await user.type(await screen.findByLabelText('Email'), email);
   await user.type(screen.getByLabelText('Password'), password);
 }
@@ -66,7 +66,7 @@ describe('login: Patient / Doctor switch', () => {
     await user.click(screen.getByRole('button', { name: 'Log in' }));
     expect(api).toHaveBeenCalledWith('/auth/login', {
       method: 'POST',
-      body: { email: 'dr.sweety@example.com', password: 'sweety123', role: 'doctor' },
+      body: { email: 'dr.sweety@example.com', password: 'sweety*123', role: 'doctor' },
     });
     expect(await screen.findByRole('heading', { name: 'Patients' })).toBeInTheDocument();
   });
@@ -119,16 +119,16 @@ describe('login: Patient / Doctor switch', () => {
     const user = openApp('/login');
     await user.click(await screen.findByRole('button', { name: 'Use demo account' }));
     expect(screen.getByLabelText('Email')).toHaveValue('sweety@example.com');
-    expect(screen.getByLabelText('Password')).toHaveValue('sweety123');
+    expect(screen.getByLabelText('Password')).toHaveValue('sweety*123');
 
     await user.click(roleButton('Doctor'));
-    expect(screen.getByText('dr.sweety@example.com · sweety123')).toBeInTheDocument();
+    expect(screen.getByText('dr.sweety@example.com · sweety*123')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Use demo account' }));
     expect(screen.getByLabelText('Email')).toHaveValue('dr.sweety@example.com');
     await user.click(screen.getByRole('button', { name: 'Log in' }));
     expect(api).toHaveBeenCalledWith('/auth/login', {
       method: 'POST',
-      body: { email: 'dr.sweety@example.com', password: 'sweety123', role: 'doctor' },
+      body: { email: 'dr.sweety@example.com', password: 'sweety*123', role: 'doctor' },
     });
   });
 });
