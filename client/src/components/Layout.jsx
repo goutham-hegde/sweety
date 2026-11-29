@@ -1,4 +1,4 @@
-import { NavLink, Outlet, useNavigate, useSearchParams } from 'react-router';
+import { Link, NavLink, Outlet, useNavigate, useSearchParams } from 'react-router';
 import { useAuth } from '../auth/AuthContext';
 
 // The logged-in shell: sidebar on the left, the page on the right.
@@ -19,7 +19,9 @@ export default function Layout() {
   return (
     <div className="shell">
       <nav className="sidebar" aria-label="Main">
-        <span className="logo">Sweety</span>
+        <Link to="/" className="logo">
+          Sweety
+        </Link>
         <NavLink to={withDate('/readings')} className="nav-link">
           Readings
         </NavLink>

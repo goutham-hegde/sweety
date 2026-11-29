@@ -12,6 +12,7 @@ import DatePicker from '../components/DatePicker';
 import EmptyState from '../components/EmptyState';
 import Loading from '../components/Loading';
 import FieldError from '../components/FieldError';
+import MonthChart from '../components/MonthChart';
 import { Legend, ValuePill } from '../components/Glucose';
 
 function SummaryCard({ title, subtitle, summary }) {
@@ -86,6 +87,8 @@ export default function Reports() {
               summary={report.previousMonth}
             />
           </div>
+
+          <MonthChart key={date} date={date} today={today} />
 
           <section className="card">
             <h2>Readings on {formatLong(date)}</h2>

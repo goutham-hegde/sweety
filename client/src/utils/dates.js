@@ -45,6 +45,12 @@ export function today() {
   }).format(new Date());
 }
 
+// ('2026-11-30', 1) → '2026-12-01'. Done in UTC so DST never skips or repeats a day.
+export function addDays(date, n) {
+  const [y, m, d] = parts(date);
+  return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10);
+}
+
 // '2026-11-28' → 'Sat, 28 Nov 2026'
 export function formatLong(date) {
   const [y, m, d] = parts(date);

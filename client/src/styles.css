@@ -289,6 +289,8 @@ label,
   font-size: 20px;
   color: var(--accent);
   padding: 0 12px 18px;
+  text-decoration: none;
+  align-self: flex-start;
 }
 
 .nav-link {
@@ -347,6 +349,28 @@ label,
 
 .date-picker .input {
   width: auto;
+}
+
+.date-stepper {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+}
+
+.date-step {
+  margin-top: 0;
+  padding: 0 12px;
+  font-size: 20px;
+  line-height: 1;
+}
+
+.date-step:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+.date-step:disabled:hover {
+  background: #fff;
 }
 
 .card {
@@ -467,6 +491,156 @@ label,
   margin-bottom: 20px;
 }
 
+/* ---------- month graph (Reports) ---------- */
+
+.month-chart-card {
+  margin-bottom: 20px;
+}
+
+.chart-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.chart-head h2 {
+  margin-bottom: 0;
+}
+
+.chart-month-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.chart-month-nav .date-step {
+  padding: 4px 10px;
+}
+
+.chart-month-nav span {
+  min-width: 118px;
+  text-align: center;
+}
+
+.month-chart {
+  display: block;
+}
+
+.month-chart .chart-axis {
+  font-size: 10.5px;
+  fill: var(--muted);
+}
+
+.month-chart .chart-zone {
+  font-size: 10.5px;
+  font-weight: 600;
+}
+
+.month-chart .chart-num {
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.chart-day {
+  cursor: pointer;
+  outline: none;
+}
+
+.chart-hit {
+  fill: transparent;
+}
+
+.chart-day:hover .chart-hit {
+  fill: rgba(37, 99, 235, 0.06);
+}
+
+.chart-day:focus-visible .chart-hit,
+.chart-day.selected .chart-hit {
+  fill: rgba(37, 99, 235, 0.13);
+}
+
+.chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 6px;
+}
+
+.chart-swatch {
+  display: inline-block;
+  margin-right: 5px;
+  vertical-align: -1px;
+}
+
+.chart-swatch.bar {
+  width: 6px;
+  height: 12px;
+  border-radius: 3px;
+}
+
+.chart-swatch.line {
+  vertical-align: 0;
+}
+
+.chart-swatch.zone {
+  width: 14px;
+  height: 10px;
+  border-radius: 2px;
+  border: 1px solid var(--border);
+}
+
+.chart-day-panel {
+  margin-top: 12px;
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
+}
+
+.chart-day-panel h3 {
+  font-size: 14px;
+  margin: 0 0 8px;
+}
+
+.chart-day-slots {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.chart-day-slots li {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 13px;
+}
+
+.chart-day-slots li.none {
+  color: #9aa6ad;
+  background: #f7f9fa;
+}
+
+.chart-day-slot {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  margin-bottom: 2px;
+}
+
+.chart-day-link {
+  display: inline-block;
+  margin-top: 10px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
 .summary h2 {
   color: var(--muted);
   font-weight: 500;
@@ -551,6 +725,10 @@ label,
     grid-template-columns: 1fr;
   }
 
+  .chart-day-slots {
+    grid-template-columns: 1fr 1fr;
+  }
+
   .auth-brand {
     padding: 28px 24px;
   }
@@ -571,6 +749,7 @@ label,
 
   .logo {
     padding: 0 12px 0 4px;
+    align-self: center;
   }
 
   .sidebar-user {
