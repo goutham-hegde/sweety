@@ -124,9 +124,9 @@ describe('doctor', () => {
 
     expect(window.location.pathname).toBe('/patients/7/readings');
     expect(window.location.search).toBe(`?date=${TODAY}`);
-    const items = await screen.findAllByRole('listitem');
-    const slots = items.filter((li) => li.classList.contains('reading'));
-    expect(slots.map((li) => li.textContent)).toEqual([
+    const rows = await screen.findAllByRole('row');
+    const slots = rows.filter((tr) => tr.classList.contains('day-row'));
+    expect(slots.map((tr) => tr.textContent)).toEqual([
       'Before breakfastNo reading',
       'After breakfastNo reading',
       expect.stringMatching(/^After lunch210/),

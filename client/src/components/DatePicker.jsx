@@ -1,5 +1,6 @@
 import FieldError from './FieldError';
 import { addDays, isValidDate } from '../utils/dates';
+import Chevron from './Chevron';
 
 // The page's date, kept in the URL (?date=) so a refresh keeps it.
 // Days after `max` are blocked in the calendar and by the next-day arrow; a future date typed by
@@ -17,7 +18,7 @@ export default function DatePicker({ label, value, max, onChange, error }) {
           aria-label="Previous day"
           title="Previous day"
         >
-          ‹
+          <Chevron dir="left" />
         </button>
         <input
           id="page-date"
@@ -37,7 +38,7 @@ export default function DatePicker({ label, value, max, onChange, error }) {
           aria-label="Next day"
           title="Next day"
         >
-          ›
+          <Chevron dir="right" />
         </button>
       </div>
       <FieldError id="page-date-error" message={error} />

@@ -1,33 +1,38 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import useApiGet from '../hooks/useApiGet';
-import { BAND_HIGH_ABOVE, BAND_LOW_BELOW, SLOTS } from '../constants';
+import { BAND_HIGH_ABOVE, BAND_LOW_BELOW, SLOTS, band } from '../constants';
 import { formatLong, formatMonth } from '../utils/dates';
 import Loading from './Loading';
 import FieldError from './FieldError';
-import { ValuePill } from './Glucose';
+import DayTable from './DayTable';
+import { BAND_NAMES } from './Glucose';
+import Chevron from './Chevron';
 
 // Month graph for the Reports page: one bar per day from the lowest to the highest reading,
-// a dot for the average, and the parts outside 70–180 in red. Clicking a bar shows that day's
-// readings under the graph.
+// a dot for the average, and the parts above 180 / below 70 in amber / rose. Clicking a bar shows
+// that day's readings under the graph. Below it, the same month as a diary grid: every reading by
+// slot and day.
 // Starts on the month of `date`; the page remounts it (key) when the date changes.
 // apiBase: '' for the patient's own data, '/doctor/patients/7' for a doctor. The chart lives at
 // /reports/chart for patients but /doctor/patients/7/chart for doctors. readingsLink: date → URL.
 
-const W = 640;
-const H = 250;
-const PAD = { left: 38, right: 10, top: 16, bottom: 26 };
+const W = 1000;
+const H = 300;
+const PAD = { left: 40, right: 12, top: 18, bottom: 28 };
 
+// Matches the palette in styles.css.
 const COLORS = {
-  zoneOut: '#dfe3e6', // above 180 and below 70
-  zoneIn: '#f3f5f6', // 70–180
-  zoneText: '#5f6e78',
-  grid: 'rgba(0, 0, 0, 0.05)',
-  bar: '#bfd3fb',
-  barOut: '#dc2626',
-  avg: '#1d4ed8',
-  numHigh: '#a15c07',
-  numLow: '#b42318',
+  zoneOut: '#ffffff', // above 180 and below 70
+  zoneIn: '#e9f2eb', // 70–180
+  zoneText: '#55685b',
+  grid: 'rgba(23, 36, 28, 0.06)',
+  bar: '#a9d4b6',
+  barHigh: '#d98a1c',
+  barLow: '#c8364b',
+  avg: '#17241c',
+  numHigh: '#8a4b06',
+  numLow: '#9b1428',
 };
 
 // 'YYYY-MM' ± n months
@@ -83,6 +88,17 @@ function Chart({ days, selected, onSelect }) {
       <rect x={PAD.left} y={PAD.top} width={plotW} height={yHigh - PAD.top} fill={COLORS.zoneOut} />
       <rect x={PAD.left} y={yHigh} width={plotW} height={yLow - yHigh} fill={COLORS.zoneIn} />
       <rect x={PAD.left} y={yLow} width={plotW} height={y(yMin) - yLow} fill={COLORS.zoneOut} />
+      {[yHigh, yLow].map((yy) => (
+        <line
+          key={yy}
+          x1={PAD.left}
+          x2={right}
+          y1={yy}
+          y2={yy}
+          stroke="#9db5a5"
+          strokeDasharray="3 3"
+        />
+      ))}
 
       {ticks.map((t) => (
         <g key={t}>
@@ -123,7 +139,7 @@ function Chart({ days, selected, onSelect }) {
         const top = y(d.max);
         const bottom = y(d.min);
         const barH = Math.max(2, bottom - top);
-        const bx = x(i) - 4;
+        const bx = x(i) - 5;
         const clipId = `bar-${d.date}`;
         const select = () => onSelect(d.date);
         return (
@@ -151,26 +167,26 @@ function Chart({ days, selected, onSelect }) {
                 height={plotH}
               />
               <clipPath id={clipId}>
-                <rect x={bx} y={top} width={8} height={barH} rx={4} />
+                <rect x={bx} y={top} width={10} height={barH} rx={3} />
               </clipPath>
               <g clipPath={`url(#${clipId})`}>
-                <rect x={bx} y={top} width={8} height={barH} fill={COLORS.bar} />
+                <rect x={bx} y={top} width={10} height={barH} fill={COLORS.bar} />
                 {d.max > BAND_HIGH_ABOVE && (
                   <rect
                     x={bx}
                     y={top}
-                    width={8}
+                    width={10}
                     height={Math.min(yHigh, bottom) - top}
-                    fill={COLORS.barOut}
+                    fill={COLORS.barHigh}
                   />
                 )}
                 {d.min < BAND_LOW_BELOW && (
                   <rect
                     x={bx}
                     y={Math.max(yLow, top)}
-                    width={8}
+                    width={10}
                     height={bottom + 2 - Math.max(yLow, top)}
-                    fill={COLORS.barOut}
+                    fill={COLORS.barLow}
                   />
                 )}
               </g>
@@ -178,7 +194,7 @@ function Chart({ days, selected, onSelect }) {
                 <text
                   className="chart-num"
                   x={x(i)}
-                  y={top - 5}
+                  y={top - 6}
                   textAnchor="middle"
                   fill={COLORS.numHigh}
                 >
@@ -189,7 +205,7 @@ function Chart({ days, selected, onSelect }) {
                 <text
                   className="chart-num"
                   x={x(i)}
-                  y={bottom + 12}
+                  y={bottom + 14}
                   textAnchor="middle"
                   fill={COLORS.numLow}
                 >
@@ -241,7 +257,8 @@ function ChartLegend() {
     <div className="chart-legend">
       <span>{swatch({ background: COLORS.bar }, 'bar')}Lowest to highest that day</span>
       <span>
-        {swatch({ background: COLORS.barOut }, 'bar')}Part outside {BAND_LOW_BELOW}–
+        {swatch({ background: COLORS.barHigh }, 'bar')}
+        {swatch({ background: COLORS.barLow }, 'bar')}Part outside {BAND_LOW_BELOW}–
         {BAND_HIGH_ABOVE}
       </span>
       <span>
@@ -252,8 +269,8 @@ function ChartLegend() {
         Average
       </span>
       <span>
-        {swatch({ background: COLORS.zoneOut }, 'zone')}High &gt; {BAND_HIGH_ABOVE} or low &lt;{' '}
-        {BAND_LOW_BELOW}
+        {swatch({ background: COLORS.zoneOut, borderColor: '#9db5a5' }, 'zone')}High &gt;{' '}
+        {BAND_HIGH_ABOVE} or low &lt; {BAND_LOW_BELOW}
       </span>
       <span>
         {swatch({ background: COLORS.zoneIn }, 'zone')}In range {BAND_LOW_BELOW}–{BAND_HIGH_ABOVE}
@@ -266,30 +283,85 @@ function DayPanel({ date, apiBase, readingsLink }) {
   const { data, error, loading } = useApiGet(`${apiBase}/readings?date=${date}`);
   if (loading) return <Loading />;
   if (error) return <FieldError id="chart-day-error" message={error} />;
-  const bySlot = Object.fromEntries(data.readings.map((r) => [r.slot, r]));
   return (
     <>
       <h3>{formatLong(date)}</h3>
-      <ul className="chart-day-slots">
-        {SLOTS.map((s) =>
-          bySlot[s.key] ? (
-            <li key={s.key}>
-              <span className="chart-day-slot">{s.label}</span>
-              <ValuePill value={bySlot[s.key].value} />
-            </li>
-          ) : (
-            <li key={s.key} className="none">
-              <span className="chart-day-slot">{s.label}</span>
-              No reading
-            </li>
-          ),
-        )}
-      </ul>
+      <DayTable readings={data.readings} />
       <Link className="chart-day-link" to={readingsLink(date)}>
         Open in Readings →
       </Link>
     </>
   );
+}
+
+// The month as the diary grid: one column per day, one row per slot, each reading coloured by band,
+// with the day's average underneath. The highlighted column is the chosen day (or the page's date).
+// Clicking a day number picks that day, like clicking its bar.
+function MonthGrid({ days, readings, highlight, onSelect }) {
+  const byDay = {};
+  for (const r of readings) (byDay[r.date] ??= {})[r.slot] = r.value;
+  return (
+    <div className="month-grid-scroll">
+      <table className="month-grid">
+        <thead>
+          <tr>
+            <td />
+            {days.map((d) => {
+              const n = Number(d.date.slice(8));
+              const on = d.date === highlight;
+              return (
+                <th key={d.date} scope="col" className={on ? 'on' : undefined}>
+                  {d.count > 0 ? (
+                    <button
+                      type="button"
+                      onClick={() => onSelect(d.date)}
+                      aria-pressed={on}
+                      aria-label={formatLong(d.date)}
+                    >
+                      {n}
+                    </button>
+                  ) : (
+                    n
+                  )}
+                </th>
+              );
+            })}
+          </tr>
+        </thead>
+        <tbody>
+          {SLOTS.map((s) => (
+            <tr key={s.key}>
+              <th scope="row">{s.label}</th>
+              {days.map((d) => {
+                const v = byDay[d.date]?.[s.key];
+                const on = d.date === highlight ? ' on' : '';
+                if (v == null) return <td key={d.date} className={`cell none${on}`} />;
+                const b = band(v);
+                return (
+                  <td key={d.date} className={`cell ${b}${on}`}>
+                    {v}
+                    {b !== 'ok' && <span className="visually-hidden"> {BAND_NAMES[b]}</span>}
+                  </td>
+                );
+              })}
+            </tr>
+          ))}
+          <tr className="avg-row">
+            <th scope="row">Average</th>
+            {days.map((d) => (
+              <td key={d.date}>{d.count > 0 ? Math.round(d.avg) : ''}</td>
+            ))}
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+// The last day of a 'YYYY-MM' month, as 'YYYY-MM-DD'.
+function lastDayOf(month) {
+  const [y, m] = month.split('-').map(Number);
+  return new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10);
 }
 
 export default function MonthChart({ date, today, apiBase = '', readingsLink }) {
@@ -298,60 +370,85 @@ export default function MonthChart({ date, today, apiBase = '', readingsLink }) 
   const [selected, setSelected] = useState(null);
   const chartPath = apiBase ? `${apiBase}/chart` : '/reports/chart';
   const { data, error, loading } = useApiGet(`${chartPath}?month=${month}`);
+  const monthReadings = useApiGet(`${apiBase}/readings?from=${month}-01&to=${lastDayOf(month)}`);
 
   const goTo = (m) => {
     setMonth(m);
     setSelected(null);
   };
   const hasReadings = data?.days.some((d) => d.count > 0);
+  const title = month === thisMonth ? 'This month' : formatMonth(`${month}-01`);
+  const highlight = selected ?? (date.startsWith(month) ? date : null);
 
   return (
-    <section className="card month-chart-card">
-      <div className="chart-head">
-        <h2>{month === thisMonth ? 'This month' : formatMonth(`${month}-01`)}</h2>
-        <div className="chart-month-nav">
-          <button
-            type="button"
-            className="btn btn-ghost date-step"
-            onClick={() => goTo(addMonths(month, -1))}
-            aria-label="Previous month"
-            title="Previous month"
-          >
-            ‹
-          </button>
-          {month === thisMonth && <span>{formatMonth(`${month}-01`)}</span>}
-          <button
-            type="button"
-            className="btn btn-ghost date-step"
-            onClick={() => goTo(addMonths(month, 1))}
-            disabled={month >= thisMonth}
-            aria-label="Next month"
-            title="Next month"
-          >
-            ›
-          </button>
-        </div>
-      </div>
-
-      {loading ? (
-        <Loading />
-      ) : error ? (
-        <FieldError id="chart-error" message={error} />
-      ) : (
-        <>
-          <Chart days={data.days} selected={selected} onSelect={setSelected} />
-          <ChartLegend />
-          <div className="chart-day-panel">
-            {!hasReadings ? (
-              <p className="hint">No readings in this month.</p>
-            ) : selected ? (
-              <DayPanel date={selected} apiBase={apiBase} readingsLink={readingsLink} />
-            ) : (
-              <p className="hint">Click a bar to see that day&apos;s readings.</p>
-            )}
+    <>
+      <section className="panel month-chart-card" aria-labelledby="chart-title">
+        <div className="chart-head">
+          <h2 id="chart-title">{title}</h2>
+          <div className="chart-month-nav">
+            <button
+              type="button"
+              className="btn btn-ghost date-step"
+              onClick={() => goTo(addMonths(month, -1))}
+              aria-label="Previous month"
+              title="Previous month"
+            >
+              <Chevron dir="left" />
+            </button>
+            {month === thisMonth && <span>{formatMonth(`${month}-01`)}</span>}
+            <button
+              type="button"
+              className="btn btn-ghost date-step"
+              onClick={() => goTo(addMonths(month, 1))}
+              disabled={month >= thisMonth}
+              aria-label="Next month"
+              title="Next month"
+            >
+              <Chevron dir="right" />
+            </button>
           </div>
-        </>
+        </div>
+
+        {loading ? (
+          <Loading />
+        ) : error ? (
+          <FieldError id="chart-error" message={error} />
+        ) : (
+          <>
+            <div className="chart-scroll">
+              <Chart days={data.days} selected={selected} onSelect={setSelected} />
+            </div>
+            <ChartLegend />
+            <div className="chart-day-panel">
+              {!hasReadings ? (
+                <p className="hint">No readings in this month.</p>
+              ) : selected ? (
+                <DayPanel date={selected} apiBase={apiBase} readingsLink={readingsLink} />
+              ) : (
+                <p className="hint">Click a bar to see that day&apos;s readings.</p>
+              )}
+            </div>
+          </>
+        )}
+      </section>
+
+      {data && hasReadings && (
+        <section className="panel" aria-labelledby="grid-title">
+          <h2 id="grid-title">{title} by slot</h2>
+          {monthReadings.loading ? (
+            <Loading />
+          ) : monthReadings.error ? (
+            <FieldError id="grid-error" message={monthReadings.error} />
+          ) : (
+            <MonthGrid
+              days={data.days}
+              readings={monthReadings.data.readings}
+              highlight={highlight}
+              onSelect={setSelected}
+            />
+          )}
+        </section>
       )}
-    </section>
+    </>
   );
 }

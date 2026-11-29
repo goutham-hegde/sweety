@@ -2,12 +2,13 @@ import { useState } from 'react';
 import { api } from '../api/client';
 import { SLOT_LABELS } from '../constants';
 import { validateReading, checkDayRules } from '../validation';
-import { ValuePill } from './Glucose';
-import SlotPicker from './SlotPicker';
 import FieldError from './FieldError';
+import SlotPicker from './SlotPicker';
+import { RangeGauge, Value } from './Glucose';
 import { toFormError } from './ReadingForm';
 
-// One reading in the list. With `editing`, the row opens into slot buttons + value box.
+// One reading as a row of the "This day" table. With `editing`, the row opens into slot buttons
+// + value box, spanning the whole row.
 export default function ReadingRow({
   reading,
   others, // the day's other readings, to check slot clashes
@@ -18,32 +19,40 @@ export default function ReadingRow({
   onSaved,
   onDelete,
 }) {
+  if (editing) {
+    return (
+      <tr className="day-row editing">
+        <th scope="row">{SLOT_LABELS[reading.slot]}</th>
+        <td colSpan={3}>
+          <EditReading
+            reading={reading}
+            others={others}
+            today={today}
+            onCancel={onCancel}
+            onSaved={onSaved}
+          />
+        </td>
+      </tr>
+    );
+  }
   return (
-    <li className={`reading${editing ? ' editing' : ''}`}>
-      <div className="reading-line">
-        <span className="reading-slot">{SLOT_LABELS[reading.slot]}</span>
-        <ValuePill value={reading.value} />
-        {!editing && (
-          <span className="reading-actions">
-            <button type="button" className="link-btn" onClick={onEdit}>
-              Edit
-            </button>
-            <button type="button" className="link-btn" onClick={onDelete}>
-              Delete
-            </button>
-          </span>
-        )}
-      </div>
-      {editing && (
-        <EditReading
-          reading={reading}
-          others={others}
-          today={today}
-          onCancel={onCancel}
-          onSaved={onSaved}
-        />
-      )}
-    </li>
+    <tr className="day-row">
+      <th scope="row">{SLOT_LABELS[reading.slot]}</th>
+      <td>
+        <Value value={reading.value} />
+      </td>
+      <td>
+        <RangeGauge value={reading.value} />
+      </td>
+      <td className="row-actions">
+        <button type="button" className="link-btn" onClick={onEdit}>
+          Edit
+        </button>
+        <button type="button" className="link-btn" onClick={onDelete}>
+          Delete
+        </button>
+      </td>
+    </tr>
   );
 }
 
@@ -87,21 +96,18 @@ function EditReading({ reading, others, today, onCancel, onSaved }) {
       />
       <FieldError id={`${ids.slot}-error`} message={fieldError('slot')} />
 
-      <label htmlFor={ids.value}>Value (mg/dl)</label>
-      <input
-        id={ids.value}
-        className="input"
-        inputMode="numeric"
-        value={value}
-        onChange={(e) => setValue(e.target.value)}
-        aria-invalid={!!fieldError('value')}
-        aria-describedby={`${ids.value}-error`}
-        autoFocus
-      />
-      <FieldError id={`${ids.value}-error`} message={fieldError('value')} />
-      <FieldError id={`edit-${reading.id}-error`} message={formError} />
-
-      <div className="btn-row">
+      <div className="inline-edit-value">
+        <label htmlFor={ids.value}>Value (mg/dl)</label>
+        <input
+          id={ids.value}
+          className="input"
+          inputMode="numeric"
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          aria-invalid={!!fieldError('value')}
+          aria-describedby={`${ids.value}-error`}
+          autoFocus
+        />
         <button type="submit" className="btn btn-sm" disabled={busy}>
           Save
         </button>
@@ -109,6 +115,8 @@ function EditReading({ reading, others, today, onCancel, onSaved }) {
           Cancel
         </button>
       </div>
+      <FieldError id={`${ids.value}-error`} message={fieldError('value')} />
+      <FieldError id={`edit-${reading.id}-error`} message={formError} />
     </form>
   );
 }

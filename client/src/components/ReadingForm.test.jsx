@@ -16,6 +16,7 @@ const reading = (slot, value = 120) => ({ id: slot.length, date: TODAY, slot, va
 function renderForm({ date = TODAY, readings = [] } = {}) {
   const onSaved = vi.fn();
   const onDateError = vi.fn();
+  const onDelete = vi.fn();
   render(
     <ReadingForm
       date={date}
@@ -23,9 +24,10 @@ function renderForm({ date = TODAY, readings = [] } = {}) {
       readings={readings}
       onSaved={onSaved}
       onDateError={onDateError}
+      onDelete={onDelete}
     />,
   );
-  return { onSaved, onDateError, user: userEvent.setup() };
+  return { onSaved, onDateError, onDelete, user: userEvent.setup() };
 }
 
 const slotButton = (name) => screen.getByRole('button', { name: new RegExp(`^${name}`) });
@@ -91,26 +93,69 @@ describe('ReadingForm', () => {
     expect(api).toHaveBeenCalledTimes(1);
   });
 
-  it('stops a second reading in a taken slot before calling the API', async () => {
-    const { user } = renderForm({ readings: [reading('after_lunch')] });
+  it('opens a filled box into Edit and Delete, not the value field', async () => {
+    const { user } = renderForm({ readings: [reading('after_lunch', 150)] });
     await user.click(slotButton('After lunch'));
-    await user.type(valueInput(), '150');
-    await user.click(save());
-    expect(screen.getByRole('alert')).toHaveTextContent(
-      'You already have an After lunch reading for this date.',
-    );
-    expect(api).not.toHaveBeenCalled();
+    expect(slotButton('After lunch')).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Edit' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Delete' })).toBeInTheDocument();
+    expect(screen.queryByLabelText('Value (mg/dl)')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /save reading/i })).not.toBeInTheDocument();
+
+    await user.click(slotButton('After lunch')); // clicking it again closes it
+    expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument();
+    expect(slotButton('Before breakfast')).toHaveAttribute('aria-pressed', 'true');
   });
 
-  it('stops a fifth reading on a full day', async () => {
+  it('edits a filled box in place', async () => {
+    api.mockResolvedValue({ reading: reading('after_lunch', 162) });
+    const { user, onSaved } = renderForm({ readings: [reading('after_lunch', 150)] });
+    await user.click(slotButton('After lunch'));
+    await user.click(screen.getByRole('button', { name: 'Edit' }));
+    expect(valueInput()).toHaveValue('150');
+    await user.clear(valueInput());
+    await user.type(valueInput(), '162');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    expect(api).toHaveBeenCalledWith(`/readings/${'after_lunch'.length}`, {
+      method: 'PUT',
+      body: { date: TODAY, slot: 'after_lunch', value: 162 },
+    });
+    expect(onSaved).toHaveBeenCalledTimes(1);
+  });
+
+  it('checks the edited value before calling the API, and Cancel goes back', async () => {
+    const { user } = renderForm({ readings: [reading('after_lunch', 150)] });
+    await user.click(slotButton('After lunch'));
+    await user.click(screen.getByRole('button', { name: 'Edit' }));
+    await user.clear(valueInput());
+    await user.type(valueInput(), '700');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('Value must be between 40 and 600 mg/dl.');
+    expect(api).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByLabelText('Value (mg/dl)')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Edit' })).toBeInTheDocument();
+  });
+
+  it('hands Delete to the page', async () => {
+    const r = reading('after_lunch', 150);
+    const { user, onDelete } = renderForm({ readings: [r] });
+    await user.click(slotButton('After lunch'));
+    await user.click(screen.getByRole('button', { name: 'Delete' }));
+    expect(onDelete).toHaveBeenCalledWith(r);
+  });
+
+  it('opens no box on a full day', () => {
     const full = ['morning_fasting', 'after_breakfast', 'after_lunch', 'after_dinner'].map((s) =>
       reading(s),
     );
-    const { user } = renderForm({ readings: full });
-    await user.type(valueInput(), '150');
-    await user.click(save());
-    expect(screen.getByRole('alert')).toHaveTextContent('You can add only 4 readings per day.');
-    expect(api).not.toHaveBeenCalled();
+    renderForm({ readings: full });
+    expect(screen.queryByLabelText('Value (mg/dl)')).not.toBeInTheDocument();
+    for (const name of ['Before breakfast', 'After breakfast', 'After lunch', 'After dinner']) {
+      expect(slotButton(name)).toHaveAttribute('aria-pressed', 'false');
+    }
   });
 
   it('reports a future date to the page, not inside the form', async () => {

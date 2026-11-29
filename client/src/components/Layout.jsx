@@ -1,7 +1,7 @@
 import { Link, NavLink, Outlet, useSearchParams } from 'react-router';
 import { useAuth } from '../auth/AuthContext';
 
-// The logged-in shell: sidebar on the left, the page on the right.
+// The logged-in shell: the green top bar (logo, pages, who is logged in), then the page.
 export default function Layout() {
   const { user, logout } = useAuth();
   const [searchParams] = useSearchParams();
@@ -12,34 +12,36 @@ export default function Layout() {
 
   return (
     <div className="shell">
-      <nav className="sidebar" aria-label="Main">
+      <header className="topbar">
         <Link to="/" className="logo">
           Sweety
         </Link>
-        {user.role === 'doctor' ? (
-          <NavLink to="/patients" className="nav-link">
-            Patients
-          </NavLink>
-        ) : (
-          <>
-            <NavLink to={withDate('/readings')} className="nav-link">
-              Readings
+        <nav className="topnav" aria-label="Main">
+          {user.role === 'doctor' ? (
+            <NavLink to="/patients" className="nav-link">
+              Patients
             </NavLink>
-            <NavLink to={withDate('/reports')} className="nav-link">
-              Reports
-            </NavLink>
-            <NavLink to="/my-doctor" className="nav-link">
-              My doctor
-            </NavLink>
-          </>
-        )}
-        <div className="sidebar-user">
+          ) : (
+            <>
+              <NavLink to={withDate('/readings')} className="nav-link">
+                Readings
+              </NavLink>
+              <NavLink to={withDate('/reports')} className="nav-link">
+                Reports
+              </NavLink>
+              <NavLink to="/my-doctor" className="nav-link">
+                My doctor
+              </NavLink>
+            </>
+          )}
+        </nav>
+        <div className="topbar-user">
           <span className="user-name">{user.name}</span>
-          <button type="button" className="link-btn" onClick={logout}>
+          <button type="button" className="topbar-logout" onClick={logout}>
             Log out
           </button>
         </div>
-      </nav>
+      </header>
       <main className="content">
         <Outlet />
       </main>

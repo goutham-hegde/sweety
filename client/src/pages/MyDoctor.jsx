@@ -48,7 +48,7 @@ export default function MyDoctor() {
         <h1>My doctor</h1>
       </header>
 
-      <section className="card">
+      <section className="panel">
         <p className="page-intro">
           Your doctor can see your readings and reports. They can&apos;t change them.
         </p>

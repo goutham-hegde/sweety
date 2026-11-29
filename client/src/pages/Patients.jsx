@@ -13,7 +13,7 @@ export default function Patients() {
         <h1>Patients</h1>
       </header>
 
-      <section className="card">
+      <section className="panel">
         {loading ? (
           <Loading />
         ) : error ? (

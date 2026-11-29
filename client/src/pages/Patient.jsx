@@ -1,13 +1,13 @@
 import { Link, NavLink, useParams, useSearchParams } from 'react-router';
 import useApiGet from '../hooks/useApiGet';
 import { dateFromParams, formatLong, today as getToday } from '../utils/dates';
-import { SLOTS } from '../constants';
 import DatePicker from '../components/DatePicker';
 import ReportBody from '../components/ReportBody';
 import EmptyState from '../components/EmptyState';
 import Loading from '../components/Loading';
 import FieldError from '../components/FieldError';
-import { Legend, ValuePill } from '../components/Glucose';
+import DayTable from '../components/DayTable';
+import { Legend } from '../components/Glucose';
 
 const PATIENT_NOT_FOUND = 'Patient not found.'; // the server's 404 message
 
@@ -17,31 +17,15 @@ function DayReadings({ apiBase, date }) {
   if (loading) return <Loading />;
 
   return (
-    <section className="card">
-      <h2>Readings on {formatLong(date)}</h2>
+    <section className="panel" aria-labelledby="day-readings-title">
+      <h2 id="day-readings-title">Readings on {formatLong(date)}</h2>
       {error ? (
         <FieldError id="day-error" message={error} />
       ) : data.readings.length === 0 ? (
         <EmptyState />
       ) : (
         <>
-          <ul className="reading-list">
-            {SLOTS.map((slot) => {
-              const r = data.readings.find((x) => x.slot === slot.key);
-              return (
-                <li key={slot.key} className="reading">
-                  <div className="reading-line">
-                    <span className="reading-slot">{slot.label}</span>
-                    {r ? (
-                      <ValuePill value={r.value} />
-                    ) : (
-                      <span className="no-reading">No reading</span>
-                    )}
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
+          <DayTable readings={data.readings} />
           <Legend />
         </>
       )}
@@ -69,7 +53,7 @@ export default function Patient({ tab }) {
     return (
       <>
         {back}
-        <div className="card">
+        <div className="panel">
           <FieldError id="patient-error" message={error || PATIENT_NOT_FOUND} />
         </div>
       </>
