@@ -7,7 +7,7 @@ const HttpError = require('../utils/httpError');
 const requireAuth = require('../middleware/requireAuth');
 const { signToken } = require('../utils/token');
 const { setAuthCookie, clearAuthCookie } = require('../utils/authCookie');
-const { validateRegister, validateLogin } = require('../validation/auth');
+const { validateRegister, validateLogin, wrongSideMessage } = require('../validation/auth');
 
 const router = express.Router();
 
@@ -56,7 +56,7 @@ router.post('/register', authLimiter, async (req, res) => {
 });
 
 router.post('/login', authLimiter, async (req, res) => {
-  const { email, password } = validateLogin(req.body);
+  const { email, password, role } = validateLogin(req.body);
 
   const { rows } = await pool.query(
     'SELECT id, name, email, role, password_hash FROM users WHERE email = $1',
@@ -66,6 +66,9 @@ router.post('/login', authLimiter, async (req, res) => {
 
   const ok = await bcrypt.compare(password, found ? found.password_hash : await dummyHash);
   if (!found || !ok) throw new HttpError(401, LOGIN_FAILED);
+  // Logged in on the other side of the login page. Checked only after the password, so it
+  // reveals nothing to someone who doesn't know it. No cookie is set.
+  if (role && role !== found.role) throw new HttpError(403, wrongSideMessage(found.role), 'role');
 
   const user = { id: found.id, name: found.name, email: found.email, role: found.role };
   setAuthCookie(res, signToken(user));

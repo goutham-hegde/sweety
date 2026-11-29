@@ -8,6 +8,7 @@ viewing daily and monthly reports.
 - Edit readings in place, delete with undo.
 - Reports for any date: **that day**, **the month so far**, and **the previous month** (count, min, max, average).
 - Each user sees only their own data.
+- **Patient / Doctor switch** on the login page (registering is for patients only).
 - **Doctor role:** a patient chooses one doctor on the **My doctor** page. That doctor sees them on
   their **Patients** list and can view (not change) their reports, month graph and readings.
 - A month graph on the Reports page: each day's lowest-to-highest range, with the average as a line.
@@ -138,10 +139,14 @@ to one input.
 | Method | Path             | Description                                                   |
 | ------ | ---------------- | ------------------------------------------------------------- |
 | `POST` | `/auth/register` | `{ name, email, password }` → 201 `{ user }`, sets the cookie |
-| `POST` | `/auth/login`    | `{ email, password }` → `{ user }`, sets the cookie           |
+| `POST` | `/auth/login`    | `{ email, password, role? }` → `{ user }`, sets the cookie    |
 | `POST` | `/auth/logout`   | Clears the cookie → 204                                       |
 | `GET`  | `/auth/me`       | The logged-in user → `{ user }`, or 401                       |
 | `GET`  | `/health`        | `{ ok: true }`                                                |
+
+The login page has a **Patient / Doctor** switch and sends it as `role`. A correct password on the
+wrong side gets 403 with `field: "role"` ("This is a doctor account. Use the doctor log in.") and no
+cookie; a wrong password always gets the same 401. Without `role`, any account can log in.
 
 **Patients**
 
@@ -179,14 +184,14 @@ The chart lists every day of the month, with the same nulls on days without read
 - `page` and `limit` (1–100, default 20): when either is given, the response also has
   `pagination: { page, limit, total, totalPages }`. Without them, all matching readings are returned.
 
-| Status | When                                                                                |
-| ------ | ----------------------------------------------------------------------------------- |
-| 400    | Invalid input (missing or out-of-range value, future or invalid date, unknown slot) |
-| 401    | Not logged in, or wrong email/password                                              |
-| 403    | Wrong role: a doctor on a patient route, or a patient on a doctor route             |
-| 404    | The reading or patient doesn't exist **or belongs to someone else**                 |
-| 409    | Email already registered; slot already used that day; 4 readings already that day   |
-| 429    | Too many login/register attempts (20 per 15 minutes per IP)                         |
+| Status | When                                                                                                                                     |
+| ------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| 400    | Invalid input (missing or out-of-range value, future or invalid date, unknown slot)                                                      |
+| 401    | Not logged in, or wrong email/password                                                                                                   |
+| 403    | Wrong role: a doctor on a patient route, or a patient on a doctor route; logging in on the wrong side (`role` doesn't match the account) |
+| 404    | The reading or patient doesn't exist **or belongs to someone else**                                                                      |
+| 409    | Email already registered; slot already used that day; 4 readings already that day                                                        |
+| 429    | Too many login/register attempts (20 per 15 minutes per IP)                                                                              |
 
 ## Project structure
 

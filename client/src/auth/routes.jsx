@@ -7,11 +7,12 @@ export function homePath(user) {
   return user?.role === 'doctor' ? '/patients' : '/readings';
 }
 
-// Pages that need a login. Logged-out visitors go to /login.
+// Pages that need a login. Logged-out visitors go to the login page, on the side (Patient /
+// Doctor) of whoever just logged out there.
 export function ProtectedRoute() {
-  const { user } = useAuth();
+  const { user, loginPath } = useAuth();
   if (user === undefined) return <Loading />;
-  if (!user) return <Navigate to="/login" replace />;
+  if (!user) return <Navigate to={loginPath} replace />;
   return <Outlet />;
 }
 
@@ -24,9 +25,9 @@ export function RoleRoute({ role }) {
 
 // "/" → the logged-in user's home page, or the login page.
 export function HomeRedirect() {
-  const { user } = useAuth();
+  const { user, loginPath } = useAuth();
   if (user === undefined) return <Loading />;
-  return <Navigate to={user ? homePath(user) : '/login'} replace />;
+  return <Navigate to={user ? homePath(user) : loginPath} replace />;
 }
 
 // Login and Register. Already logged-in users go straight to their home page.

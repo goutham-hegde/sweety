@@ -46,11 +46,21 @@ function validateRegister(body = {}) {
 
 // Returns { email, password } or throws HttpError(400, message, field).
 // No length rules here: login only needs to compare against what is stored.
+const ROLES = ['patient', 'doctor'];
+
+// "This is a doctor account. Use the doctor log in." (the web app shows the same words)
+const wrongSideMessage = (role) => `This is a ${role} account. Use the ${role} log in.`;
+
 function validateLogin(body = {}) {
   const email = cleanEmail(body.email);
   const password = str(body.password);
   if (!password) throw new HttpError(400, 'Password is required.', 'password');
-  return { email, password };
+  // Which side of the login page was used. Optional, so API clients can leave it out.
+  const role = body.role === undefined || body.role === null ? null : body.role;
+  if (role !== null && !ROLES.includes(role)) {
+    throw new HttpError(400, 'Role must be patient or doctor.', 'role');
+  }
+  return { email, password, role };
 }
 
-module.exports = { validateRegister, validateLogin, PASSWORD_MIN, NAME_MAX };
+module.exports = { validateRegister, validateLogin, wrongSideMessage, PASSWORD_MIN, NAME_MAX };
