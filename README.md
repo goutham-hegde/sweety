@@ -23,52 +23,72 @@ JWT in an httpOnly cookie, Redis (ioredis) + BullMQ, Jest + Supertest, Vitest + 
 
 ## Prerequisites
 
-- [Node.js](https://nodejs.org/) 20 or newer
-- [Docker Desktop](https://www.docker.com/products/docker-desktop/) (for PostgreSQL and Redis)
-- Git
+| You need                                                                   | Option A: Docker only | Option B: local development |
+| -------------------------------------------------------------------------- | --------------------- | --------------------------- |
+| [Git](https://git-scm.com/)                                                | yes                   | yes                         |
+| [Docker Desktop](https://www.docker.com/products/docker-desktop/)          | yes                   | yes (PostgreSQL and Redis)  |
+| [Node.js](https://nodejs.org/) **22 or newer** (22.12+)                    | no                    | yes                         |
 
-The app uses ports **5440** (PostgreSQL), **6390** (Redis), **4100** (API) and **5180** (web app),
-plus **8180** when the whole app runs in Docker.
+The app uses ports **5440** (PostgreSQL), **6390** (Redis), **8180** (the app in Docker), and for
+local development **4100** (API) and **5180** (web app).
 
 ## Getting started
+
+There are two ways to run Sweety. **Option A** is the quickest way to try it; **Option B** runs the API
+and web app with Node for development (hot reload, tests, the demo-login button).
+
+### Option A: Docker only
+
+Needs only Git and Docker. From a terminal:
 
 ```bash
 git clone https://github.com/goutham-hegde/sweety.git
 cd sweety
-
-# 1. Start PostgreSQL and Redis (creates the "sweety" and "sweety_test" databases)
-docker compose up -d
-
-# 2. API
-cd server
-cp .env.example .env        # Windows cmd: copy .env.example .env
-#   then set JWT_SECRET in .env to a long random string:
-#   node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
-npm install
-npm run migrate
-npm run seed                # optional: adds the demo users below
-npm run dev                 # http://localhost:4100
-npm run worker              # optional, another terminal: the daily reminder job
-
-# 3. Web app (in a second terminal)
-cd client
-npm install
-npm run dev                 # http://localhost:5180
+cp server/.env.example server/.env           # Windows cmd: copy server\.env.example server\.env
+docker compose --profile app up -d --build   # PostgreSQL, Redis, the app and the reminder worker
+docker compose exec app npm run seed         # recommended: the demo users and readings below
 ```
 
-Open **http://localhost:5180**.
+Open **http://localhost:8180** and log in with a [demo account](#demo-login).
 
-### Run everything in Docker
+One container serves the API and the built web app, and runs the database migrations when it starts;
+a second one runs the reminder worker (`docker compose logs -f worker`). The placeholder `JWT_SECRET`
+in `server/.env` is fine for trying the app locally; set a long random string for anything else.
+`docker compose --profile app down` stops everything.
+
+### Option B: local development
+
+Needs Git, Docker and Node.js 22+. Use two terminals.
+
+**Terminal 1: database and API**
 
 ```bash
-# server/.env must exist with JWT_SECRET set (step 2 above); Docker sets the other values itself.
-docker compose --profile app up -d --build
-docker compose exec app npm run seed      # optional: the demo users
+git clone https://github.com/goutham-hegde/sweety.git
+cd sweety
+docker compose up -d          # PostgreSQL and Redis (creates the "sweety" and "sweety_test" databases)
+cd server
+cp .env.example .env          # Windows cmd: copy .env.example .env
+npm install
+npm run migrate
+npm run seed                  # recommended: the demo users and readings below
+npm run dev                   # API on http://localhost:4100; leave this running
 ```
 
-Open **http://localhost:8180**. One container serves the API and the built web app, and runs the
-migrations when it starts; a second one runs the reminder worker (`docker compose logs -f worker`).
-`docker compose --profile app down` stops everything.
+In `.env`, replace the placeholder `JWT_SECRET` with a long random string, for example the output of
+`node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"` (the placeholder also works locally).
+
+**Terminal 2: web app** (open a new terminal in the `sweety` folder)
+
+```bash
+cd client
+npm install
+npm run dev                   # web app on http://localhost:5180; leave this running
+```
+
+Open **http://localhost:5180** and log in with a [demo account](#demo-login).
+
+Optional, in a third terminal from the `sweety` folder: `cd server` then `npm run worker` starts the
+daily reminder job (below).
 
 ### Daily reminder (BullMQ)
 
@@ -79,41 +99,44 @@ patient with fewer than four readings that day, for example:
 Reminder for Sweety: 2 readings missing on Sun, 29 Nov 2026.
 ```
 
-`npm run worker -- --now` also runs it once straight away. The schedule is kept in Redis, so
+In Option B, `npm run worker -- --now` (in `server/`) also runs it once straight away; in Docker the
+worker container runs the schedule. The schedule is kept in Redis, so
 restarting the worker doesn't add a second one.
 
 ### Demo login
 
-After `npm run seed`:
+After seeding (`npm run seed`, or `docker compose exec app npm run seed` in Docker):
 
-| Role    | Name       | Email                   | Password    |
-| ------- | ---------- | ----------------------- | ----------- |
+| Role    | Name       | Email                   | Password     |
+| ------- | ---------- | ----------------------- | ------------ |
 | Patient | Sweety     | `sweety@example.com`    | `sweety*123` |
 | Doctor  | Dr. Sweety | `dr.sweety@example.com` | `sweety*123` |
 | Doctor  | Dr. Rao    | `dr.rao@example.com`    | `sweety*123` |
 
 The demo patient has readings for last month and this month up to today, including days with fewer
 than four readings and a few days with none, and has chosen Dr. Sweety as their doctor. Doctors can
-only be created by the seed script (registering always creates a patient). Running `npm run seed`
+only be created by the seed script (registering always creates a patient). Seeding
 again resets the demo users.
 
-In the development version (`npm run dev`), the login page also shows the demo account for the chosen
+In local development (Option B), the login page also shows the demo account for the chosen
 side (Patient or Doctor) with a **Use demo account** button that fills in the form. Production builds,
 including the Docker app, leave it out.
 
 ## Tests
 
+Run after the Option B setup, from the `sweety` folder, with PostgreSQL and Redis running
+(`docker compose up -d`):
+
 ```bash
 cd server
 npm test        # Jest + Supertest against the sweety_test database and Redis database 1
 npm run lint
-
-cd client
-npm test        # Vitest + React Testing Library: the reading form and the doctor screens
+cd ../client
+npm test        # Vitest + React Testing Library: the reading form, login page and doctor screens
 ```
 
 The server test run applies migrations to `sweety_test` itself, and every test starts with empty
-tables and an empty Redis test database. PostgreSQL and Redis must be running (`docker compose up -d`).
+tables and an empty Redis test database.
 
 ## Environment variables
 
