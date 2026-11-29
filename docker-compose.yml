@@ -1,3 +1,5 @@
+# Development:   docker compose up -d                       → PostgreSQL + Redis only (run the app with npm)
+# Whole app:     docker compose --profile app up -d --build → also the app (http://localhost:8180) and the worker
 services:
   db:
     image: postgres:17-alpine
@@ -17,5 +19,63 @@ services:
       timeout: 3s
       retries: 10
 
+  # Report cache and the BullMQ queue.
+  redis:
+    image: redis:8-alpine
+    container_name: sweety-redis
+    ports:
+      - "6390:6379"
+    volumes:
+      - sweety-redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # API + the built React app on one port. Runs migrations on start.
+  app:
+    profiles: ["app"]
+    build: .
+    image: sweety-app
+    container_name: sweety-app
+    env_file:
+      - path: server/.env # for JWT_SECRET; the lines below override the rest
+        required: false
+    environment:
+      NODE_ENV: production
+      PORT: 4100
+      DATABASE_URL: postgres://sweety:sweety@db:5432/sweety
+      REDIS_URL: redis://redis:6379
+      CLIENT_URL: http://localhost:8180
+      HTTPS: "false" # plain http on localhost: no Secure cookie, no HTTPS upgrade
+    ports:
+      - "8180:4100"
+    command: ["sh", "-c", "npm run migrate && npm start"]
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  # BullMQ worker: the daily reminder job.
+  worker:
+    profiles: ["app"]
+    build: . # same image as app (built once, then cached)
+    image: sweety-app
+    container_name: sweety-worker
+    env_file:
+      - path: server/.env
+        required: false
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgres://sweety:sweety@db:5432/sweety
+      REDIS_URL: redis://redis:6379
+    command: ["npm", "run", "worker"]
+    depends_on:
+      app:
+        condition: service_started
+
 volumes:
   sweety-pgdata:
+  sweety-redisdata:

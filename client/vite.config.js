@@ -12,4 +12,9 @@ export default defineConfig({
       '/api': 'http://localhost:4100',
     },
   },
+  // Vitest + React Testing Library (npm test)
+  test: {
+    environment: 'jsdom',
+    setupFiles: ['./src/test/setup.js'],
+  },
 });

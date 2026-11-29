@@ -1,0 +1,7 @@
+# Root-level dot files and folders (.git, editor and tool folders) never go into the build.
+.*
+**/node_modules
+**/.env
+**/dist
+**/coverage
+**/*.log

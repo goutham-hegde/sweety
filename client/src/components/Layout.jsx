@@ -22,12 +22,23 @@ export default function Layout() {
         <Link to="/" className="logo">
           Sweety
         </Link>
-        <NavLink to={withDate('/readings')} className="nav-link">
-          Readings
-        </NavLink>
-        <NavLink to={withDate('/reports')} className="nav-link">
-          Reports
-        </NavLink>
+        {user.role === 'doctor' ? (
+          <NavLink to="/patients" className="nav-link">
+            Patients
+          </NavLink>
+        ) : (
+          <>
+            <NavLink to={withDate('/readings')} className="nav-link">
+              Readings
+            </NavLink>
+            <NavLink to={withDate('/reports')} className="nav-link">
+              Reports
+            </NavLink>
+            <NavLink to="/my-doctor" className="nav-link">
+              My doctor
+            </NavLink>
+          </>
+        )}
         <div className="sidebar-user">
           <span className="user-name">{user.name}</span>
           <button type="button" className="link-btn" onClick={handleLogout}>

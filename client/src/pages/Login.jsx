@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { useAuth } from '../auth/AuthContext';
 import AuthLayout from '../components/AuthLayout';
 import FieldError from '../components/FieldError';
+import PasswordInput from '../components/PasswordInput';
 import { validateLogin } from '../validation';
 
 export default function Login() {
@@ -53,10 +54,8 @@ export default function Login() {
         <FieldError id="email-error" message={fieldError('email')} />
 
         <label htmlFor="password">Password</label>
-        <input
+        <PasswordInput
           id="password"
-          type="password"
-          className="input"
           autoComplete="current-password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}

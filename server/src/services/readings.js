@@ -1,5 +1,6 @@
 const pool = require('../db/pool');
 const HttpError = require('../utils/httpError');
+const { invalidateUser } = require('./cache');
 const { SLOT_KEYS, SLOT_LABELS, MAX_READINGS_PER_DAY } = require('../constants');
 
 const UNIQUE_VIOLATION = '23505';
@@ -104,6 +105,7 @@ async function createReading(userId, reading) {
      RETURNING ${COLUMNS}`,
     [userId, reading.date, reading.slot, reading.value],
   );
+  await invalidateUser(userId);
   return rows[0];
 }
 
@@ -127,6 +129,7 @@ async function updateReading(userId, id, reading) {
   );
   // Deleted between the ownership check and the update.
   if (rows.length === 0) throw new HttpError(404, NOT_FOUND);
+  await invalidateUser(userId);
   return rows[0];
 }
 
@@ -136,6 +139,7 @@ async function deleteReading(userId, id) {
     userId,
   ]);
   if (rowCount === 0) throw new HttpError(404, NOT_FOUND);
+  await invalidateUser(userId);
 }
 
 module.exports = {

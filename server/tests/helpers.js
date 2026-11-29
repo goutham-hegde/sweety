@@ -19,7 +19,9 @@ async function patientAgent(email, name = 'Test Patient') {
   const res = await agent
     .post('/api/auth/register')
     .send({ name, email, password: 'correct-horse' });
-  if (res.status !== 201) throw new Error(`register failed: ${res.status}`);
+  if (res.status !== 201) {
+    throw new Error(`register failed: ${res.status} ${JSON.stringify(res.body)}`);
+  }
   return { agent, id: res.body.user.id };
 }
 

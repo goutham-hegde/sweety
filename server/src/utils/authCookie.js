@@ -8,7 +8,7 @@ const MAX_AGE_MS = 24 * 60 * 60 * 1000;
 const baseOptions = {
   httpOnly: true, // JS in the browser can't read it (protects against XSS token theft)
   sameSite: 'lax', // not sent on cross-site POSTs (basic CSRF protection)
-  secure: config.isProduction, // HTTPS only in production; plain http on localhost
+  secure: config.https, // HTTPS only when served over HTTPS (production); plain http on localhost
   path: '/',
 };
 

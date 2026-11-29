@@ -8,20 +8,26 @@ viewing daily and monthly reports.
 - Edit readings in place, delete with undo.
 - Reports for any date: **that day**, **the month so far**, and **the previous month** (count, min, max, average).
 - Each user sees only their own data.
-- **Doctor role:** a patient can choose one doctor, who can then view (not change) that patient's
-  readings, reports and chart data.
-- Chart data for any month, and pagination for long reading lists.
+- **Doctor role:** a patient chooses one doctor on the **My doctor** page. That doctor sees them on
+  their **Patients** list and can view (not change) their reports, month graph and readings.
+- A month graph on the Reports page: each day's lowest-to-highest range, with the average as a line.
+  Click a day to see its readings.
+- Pagination for long reading lists.
+- Report results cached in **Redis**, cleared whenever a reading changes.
+- A daily **BullMQ** job that logs a reminder for every patient with fewer than four readings that day.
+- **Docker:** one command starts PostgreSQL, Redis, the app and the worker.
 
 **Stack:** React 19 + Vite, Express 5 (Node.js), PostgreSQL 17 (Docker), raw SQL with `pg`,
-JWT in an httpOnly cookie, Jest + Supertest.
+JWT in an httpOnly cookie, Redis (ioredis) + BullMQ, Jest + Supertest, Vitest + React Testing Library.
 
 ## Prerequisites
 
 - [Node.js](https://nodejs.org/) 20 or newer
-- [Docker Desktop](https://www.docker.com/products/docker-desktop/) (for PostgreSQL)
+- [Docker Desktop](https://www.docker.com/products/docker-desktop/) (for PostgreSQL and Redis)
 - Git
 
-The app uses ports **5440** (PostgreSQL), **4100** (API) and **5180** (web app).
+The app uses ports **5440** (PostgreSQL), **6390** (Redis), **4100** (API) and **5180** (web app),
+plus **8180** when the whole app runs in Docker.
 
 ## Getting started
 
@@ -29,7 +35,7 @@ The app uses ports **5440** (PostgreSQL), **4100** (API) and **5180** (web app).
 git clone https://github.com/goutham-hegde/sweety.git
 cd sweety
 
-# 1. Start PostgreSQL (creates the "sweety" and "sweety_test" databases)
+# 1. Start PostgreSQL and Redis (creates the "sweety" and "sweety_test" databases)
 docker compose up -d
 
 # 2. API
@@ -41,6 +47,7 @@ npm install
 npm run migrate
 npm run seed                # optional: adds the demo users below
 npm run dev                 # http://localhost:4100
+npm run worker              # optional, another terminal: the daily reminder job
 
 # 3. Web app (in a second terminal)
 cd client
@@ -49,6 +56,30 @@ npm run dev                 # http://localhost:5180
 ```
 
 Open **http://localhost:5180**.
+
+### Run everything in Docker
+
+```bash
+# server/.env must exist with JWT_SECRET set (step 2 above); Docker sets the other values itself.
+docker compose --profile app up -d --build
+docker compose exec app npm run seed      # optional: the demo users
+```
+
+Open **http://localhost:8180**. One container serves the API and the built web app, and runs the
+migrations when it starts; a second one runs the reminder worker (`docker compose logs -f worker`).
+`docker compose --profile app down` stops everything.
+
+### Daily reminder (BullMQ)
+
+The worker schedules a job for **10:00 pm every day** (`APP_TIMEZONE`). It logs one line for each
+patient with fewer than four readings that day, for example:
+
+```
+Reminder for Sweety: 2 readings missing on Sun, 29 Nov 2026.
+```
+
+`npm run worker -- --now` also runs it once straight away. The schedule is kept in Redis, so
+restarting the worker doesn't add a second one.
 
 ### Demo login
 
@@ -69,12 +100,15 @@ again resets the demo users.
 
 ```bash
 cd server
-npm test        # Jest + Supertest against the sweety_test database
+npm test        # Jest + Supertest against the sweety_test database and Redis database 1
 npm run lint
+
+cd client
+npm test        # Vitest + React Testing Library: the reading form and the doctor screens
 ```
 
-The test run applies migrations to `sweety_test` itself, and every test starts with empty tables.
-PostgreSQL must be running (`docker compose up -d`).
+The server test run applies migrations to `sweety_test` itself, and every test starts with empty
+tables and an empty Redis test database. PostgreSQL and Redis must be running (`docker compose up -d`).
 
 ## Environment variables
 
@@ -82,7 +116,7 @@ All live in `server/.env` (see `server/.env.example`).
 
 | Variable            | Default                 | Purpose                                                          |
 | ------------------- | ----------------------- | ---------------------------------------------------------------- |
-| `NODE_ENV`          | `development`           | `production` makes the auth cookie `Secure` (HTTPS only).        |
+| `NODE_ENV`          | `development`           | `development` or `production`.                                   |
 | `PORT`              | `4100`                  | API port.                                                        |
 | `CLIENT_URL`        | `http://localhost:5180` | Origin allowed by CORS.                                          |
 | `DATABASE_URL`      | (required)              | PostgreSQL connection for the app.                               |
@@ -90,6 +124,10 @@ All live in `server/.env` (see `server/.env.example`).
 | `JWT_SECRET`        | (required)              | Secret used to sign login tokens.                                |
 | `JWT_EXPIRES_IN`    | `1d`                    | How long a login lasts.                                          |
 | `APP_TIMEZONE`      | `Asia/Kolkata`          | IANA timezone that decides what "today" is (no future readings). |
+| `REDIS_URL`         | (none)                  | Redis for the report cache and the worker. Without it: no cache. |
+| `TEST_REDIS_URL`    | (none)                  | Redis used by `npm test` (database 1, emptied before each test). |
+| `HTTPS`             | `true` in production    | `true` makes the auth cookie `Secure` and sends HSTS.            |
+| `CLIENT_DIST`       | (none)                  | Built web app for the API to serve (set in the Docker image).    |
 
 ## API
 
@@ -153,7 +191,8 @@ The chart lists every day of the month, with the same nulls on days without read
 ## Project structure
 
 ```
-docker-compose.yml          PostgreSQL 17 on port 5440
+docker-compose.yml          PostgreSQL 17 (5440), Redis 8 (6390); with --profile app also the app and worker
+Dockerfile                  builds the web app, then the server image that serves it
 docker/postgres-init/       creates the sweety_test database
 server/
   src/
@@ -163,7 +202,8 @@ server/
     db/                     pg pool, migration runner, migrations/*.sql
     middleware/             requireAuth, requireRole, error handler
     routes/                 auth, readings, reports, myDoctor (patients), doctor (doctors)
-    services/               SQL for readings, reports and doctors
+    services/               SQL for readings, reports, doctors and reminders; the Redis cache
+    worker.js               BullMQ worker: the daily reminder job
     validation/             input checks (pure functions)
     utils/                  dates, token, auth cookie, HttpError
   scripts/seed.js           demo data
@@ -172,9 +212,10 @@ client/
   src/
     api/client.js           fetch wrapper (cookie, error handling)
     auth/                   AuthContext, protected routes
-    pages/                  Login, Register, Readings, Reports
+    pages/                  Login, Register, Readings, Reports, MyDoctor (patients), Patients + Patient (doctors)
     components/             form, list rows, slot picker, toast, ...
     validation.js           the server's rules, for instant feedback
+    components/*.test.jsx   Vitest + React Testing Library
 ```
 
 ## Notes

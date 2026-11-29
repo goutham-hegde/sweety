@@ -11,6 +11,8 @@ import { ValuePill } from './Glucose';
 // a dot for the average, and the parts outside 70–180 in red. Clicking a bar shows that day's
 // readings under the graph.
 // Starts on the month of `date`; the page remounts it (key) when the date changes.
+// apiBase: '' for the patient's own data, '/doctor/patients/7' for a doctor. The chart lives at
+// /reports/chart for patients but /doctor/patients/7/chart for doctors. readingsLink: date → URL.
 
 const W = 640;
 const H = 250;
@@ -260,8 +262,8 @@ function ChartLegend() {
   );
 }
 
-function DayPanel({ date }) {
-  const { data, error, loading } = useApiGet(`/readings?date=${date}`);
+function DayPanel({ date, apiBase, readingsLink }) {
+  const { data, error, loading } = useApiGet(`${apiBase}/readings?date=${date}`);
   if (loading) return <Loading />;
   if (error) return <FieldError id="chart-day-error" message={error} />;
   const bySlot = Object.fromEntries(data.readings.map((r) => [r.slot, r]));
@@ -283,18 +285,19 @@ function DayPanel({ date }) {
           ),
         )}
       </ul>
-      <Link className="chart-day-link" to={`/readings?date=${date}`}>
+      <Link className="chart-day-link" to={readingsLink(date)}>
         Open in Readings →
       </Link>
     </>
   );
 }
 
-export default function MonthChart({ date, today }) {
+export default function MonthChart({ date, today, apiBase = '', readingsLink }) {
   const thisMonth = today.slice(0, 7);
   const [month, setMonth] = useState(date.slice(0, 7));
   const [selected, setSelected] = useState(null);
-  const { data, error, loading } = useApiGet(`/reports/chart?month=${month}`);
+  const chartPath = apiBase ? `${apiBase}/chart` : '/reports/chart';
+  const { data, error, loading } = useApiGet(`${chartPath}?month=${month}`);
 
   const goTo = (m) => {
     setMonth(m);
@@ -342,7 +345,7 @@ export default function MonthChart({ date, today }) {
             {!hasReadings ? (
               <p className="hint">No readings in this month.</p>
             ) : selected ? (
-              <DayPanel date={selected} />
+              <DayPanel date={selected} apiBase={apiBase} readingsLink={readingsLink} />
             ) : (
               <p className="hint">Click a bar to see that day&apos;s readings.</p>
             )}

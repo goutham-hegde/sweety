@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { useAuth } from '../auth/AuthContext';
 import AuthLayout from '../components/AuthLayout';
 import FieldError from '../components/FieldError';
+import PasswordInput from '../components/PasswordInput';
 import { validateRegister } from '../validation';
 
 const FIELDS = ['name', 'email', 'password'];
@@ -63,10 +64,8 @@ export default function Register() {
         <FieldError id="email-error" message={fieldError('email')} />
 
         <label htmlFor="password">Password</label>
-        <input
+        <PasswordInput
           id="password"
-          type="password"
-          className="input"
           autoComplete="new-password"
           value={form.password}
           onChange={set('password')}

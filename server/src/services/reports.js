@@ -1,6 +1,7 @@
 const pool = require('../db/pool');
 const { getReportRanges, daysInMonth } = require('../utils/dates');
 const { listReadings } = require('./readings');
+const { cached } = require('./cache');
 
 const RANGE_NAMES = ['daily', 'monthToDate', 'previousMonth'];
 
@@ -20,7 +21,7 @@ function toSummary([from, to], row) {
 }
 
 // The three summaries for `date`, plus that day's readings in slot order.
-async function getReport(userId, date) {
+async function computeReport(userId, date) {
   const ranges = getReportRanges(date);
 
   // One query for all three ranges. The LEFT JOIN keeps a row (count 0) for an empty range.
@@ -49,7 +50,7 @@ async function getReport(userId, date) {
 
 // Per-day numbers for a line chart of one month ('YYYY-MM'): every day of the month is listed,
 // with count 0 and nulls on days without readings, so the chart can show gaps.
-async function getChart(userId, month) {
+async function computeChart(userId, month) {
   const [year, m] = month.split('-').map(Number);
   const first = `${month}-01`;
   const last = `${month}-${String(daysInMonth(year, m)).padStart(2, '0')}`;
@@ -77,5 +78,11 @@ async function getChart(userId, month) {
     }),
   };
 }
+
+// Both are cached in Redis per user, and cleared when the user's readings change (see cache.js).
+const getReport = (userId, date) =>
+  cached(userId, `report:${date}`, () => computeReport(userId, date));
+const getChart = (userId, month) =>
+  cached(userId, `chart:${month}`, () => computeChart(userId, month));
 
 module.exports = { getReport, getChart };
