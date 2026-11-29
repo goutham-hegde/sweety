@@ -277,7 +277,6 @@ client/
 - **A timezone per user** instead of one for the whole app.
 - **Revocable sessions.** A JWT stays valid until it expires, even after logging out elsewhere; a session
   table or refresh tokens would allow "log out everywhere".
-- **A CSRF token** on top of `SameSite=Lax` cookies.
 - **Share the slot list and validation rules** between server and client instead of keeping two copies.
 - **CSV export** of readings.
 - **Deployment** (hosted database, API and web app).
