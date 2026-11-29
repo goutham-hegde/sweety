@@ -109,7 +109,7 @@ describe('POST /api/readings', () => {
     await addOk(asha, { slot: 'morning_fasting' });
     const res = await add(asha, { slot: 'morning_fasting' });
     expect(res.body.error.message).toBe(
-      'You already have a Before breakfast reading for this date.',
+      'You already have a Morning (fasting) reading for this date.',
     );
   });
 

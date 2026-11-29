@@ -11,7 +11,8 @@ const MSG = {
   dateMissing: 'Date is required.',
   dateInvalid: 'Date must be a valid date (YYYY-MM-DD).',
   slotMissing: 'Slot is required.',
-  slotInvalid: 'Slot must be one of: Before breakfast, After breakfast, After lunch, After dinner.',
+  slotInvalid:
+    'Slot must be one of: Morning (fasting), After breakfast, After lunch, After dinner.',
 };
 
 describe('validateReading', () => {

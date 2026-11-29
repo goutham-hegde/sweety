@@ -3,7 +3,7 @@
 Your daily glucose log. A full-stack app for recording up to four blood glucose readings a day and
 viewing daily and monthly reports.
 
-- Record one reading per slot per day: **Before breakfast, After breakfast, After lunch, After dinner**
+- Record one reading per slot per day: **Morning (fasting), After breakfast, After lunch, After dinner**
   (40–600 mg/dl, no future dates).
 - Edit readings in place, delete with undo.
 - Reports for any date: **that day**, **the month so far**, and **the previous month** (count, min, max, average).
@@ -20,6 +20,16 @@ viewing daily and monthly reports.
 
 **Stack:** React 19 + Vite, Express 5 (Node.js), PostgreSQL 17 (Docker), raw SQL with `pg`,
 JWT in an httpOnly cookie, Redis (ioredis) + BullMQ, Jest + Supertest, Vitest + React Testing Library.
+
+## Demo
+
+[Watch the demo video (1.5 min)](docs/sweety-demo.mp4)
+
+| Readings | Reports |
+|---|---|
+| ![Readings page](docs/screenshots/04-readings.png) | ![Reports page](docs/screenshots/09-reports.png) |
+
+[All screenshots](docs/screenshots)
 
 ## Prerequisites
 
@@ -151,7 +161,7 @@ All live in `server/.env` (see `server/.env.example`).
 | `TEST_DATABASE_URL` | (required)              | PostgreSQL connection used by `npm test`.                        |
 | `JWT_SECRET`        | (required)              | Secret used to sign login tokens.                                |
 | `JWT_EXPIRES_IN`    | `1d`                    | How long a login lasts.                                          |
-| `APP_TIMEZONE`      | `Asia/Kolkata`          | IANA timezone that decides what "today" is (no future readings). |
+| `APP_TIMEZONE`      | `Asia/Kolkata`          | IANA timezone the server uses for "today" (no future readings). The web app's copy is in `client/src/constants.js`; change both. |
 | `REDIS_URL`         | (none)                  | Redis for the report cache and the worker. Without it: no cache. |
 | `TEST_REDIS_URL`    | (none)                  | Redis used by `npm test` (database 1, emptied before each test). |
 | `HTTPS`             | `true` in production    | `true` makes the auth cookie `Secure` and sends HSTS.            |
@@ -255,8 +265,8 @@ client/
 ### Assumptions
 
 - **What "today" means.** Dates have no time of day, so "Date cannot be in the future" needs one agreed
-  timezone. The server works out today's date in `APP_TIMEZONE` (India time by default), and the web
-  app uses the same zone. A reading for today is allowed; tomorrow is not.
+  timezone. The server uses `APP_TIMEZONE` (default `Asia/Kolkata`). The web app has `Asia/Kolkata`
+  set in `client/src/constants.js`; if you change one, change the other. A reading for today is allowed; tomorrow is not.
 - **"4 readings per day" and "one per slot".** There are exactly four slots and each can be used once a
   day, so a fifth reading is only possible when every slot is already taken. The API checks the
   day's count first, so that case gets the clearer "You can add only 4 readings per day." message

@@ -127,7 +127,7 @@ describe('doctor', () => {
     const rows = await screen.findAllByRole('row');
     const slots = rows.filter((tr) => tr.classList.contains('day-row'));
     expect(slots.map((tr) => tr.textContent)).toEqual([
-      'Before breakfastNo reading',
+      'Morning (fasting)No reading',
       'After breakfastNo reading',
       expect.stringMatching(/^After lunch210/),
       'After dinnerNo reading',

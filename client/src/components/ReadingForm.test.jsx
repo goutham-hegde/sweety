@@ -30,7 +30,8 @@ function renderForm({ date = TODAY, readings = [] } = {}) {
   return { onSaved, onDateError, onDelete, user: userEvent.setup() };
 }
 
-const slotButton = (name) => screen.getByRole('button', { name: new RegExp(`^${name}`) });
+const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const slotButton = (name) => screen.getByRole('button', { name: new RegExp(`^${escapeRe(name)}`) });
 const valueInput = () => screen.getByLabelText('Value (mg/dl)');
 const save = () => screen.getByRole('button', { name: /save reading/i });
 
@@ -41,8 +42,8 @@ beforeEach(() => {
 describe('ReadingForm', () => {
   it('shows the four slots with the first free one selected', () => {
     renderForm({ readings: [reading('morning_fasting')] });
-    expect(slotButton('Before breakfast')).toHaveAttribute('aria-pressed', 'false');
-    expect(slotButton('Before breakfast')).toHaveTextContent('added');
+    expect(slotButton('Morning (fasting)')).toHaveAttribute('aria-pressed', 'false');
+    expect(slotButton('Morning (fasting)')).toHaveTextContent('added');
     expect(slotButton('After breakfast')).toHaveAttribute('aria-pressed', 'true');
     expect(slotButton('After lunch')).toBeInTheDocument();
     expect(slotButton('After dinner')).toBeInTheDocument();
@@ -67,7 +68,7 @@ describe('ReadingForm', () => {
   it('saves a valid reading, then clears the value and moves to the next free slot', async () => {
     api.mockResolvedValue({ reading: reading('morning_fasting', 135) });
     const { user, onSaved } = renderForm();
-    await user.click(slotButton('Before breakfast'));
+    await user.click(slotButton('Morning (fasting)'));
     await user.type(valueInput(), ' 135 ');
     await user.click(save());
 
@@ -104,7 +105,7 @@ describe('ReadingForm', () => {
 
     await user.click(slotButton('After lunch')); // clicking it again closes it
     expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument();
-    expect(slotButton('Before breakfast')).toHaveAttribute('aria-pressed', 'true');
+    expect(slotButton('Morning (fasting)')).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('edits a filled box in place', async () => {
@@ -153,7 +154,7 @@ describe('ReadingForm', () => {
     );
     renderForm({ readings: full });
     expect(screen.queryByLabelText('Value (mg/dl)')).not.toBeInTheDocument();
-    for (const name of ['Before breakfast', 'After breakfast', 'After lunch', 'After dinner']) {
+    for (const name of ['Morning (fasting)', 'After breakfast', 'After lunch', 'After dinner']) {
       expect(slotButton(name)).toHaveAttribute('aria-pressed', 'false');
     }
   });
