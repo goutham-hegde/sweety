@@ -258,18 +258,26 @@ client/
   Any other patient returns **404**, like a missing one. Doctors can't register themselves: they are
   created by the seed script, since a real app would need to verify them. Doctors don't record readings
   of their own, so the patient routes return **403** for them.
-- In the web app, slots already used that day stay clickable (greyed out, marked "added"), so the
-  slot and 4-per-day messages can actually be seen; the date picker blocks future days.
+- In the web app, clicking a slot that already has a reading offers **Edit** and **Delete** instead of a
+  new value field, so a fifth reading can't be entered there. The "You can add only 4 readings per day."
+  rule is still enforced (and tested) by the API. The slot message appears when editing a reading
+  into a slot that's already taken. The date picker blocks future days.
 
 ### What I'd improve with more time
 
-- **Frontend tests**: component tests and a few end-to-end tests (e.g. Playwright). Only the API has
-  automated tests now.
+- **Doctor enrolment.** An "enrol as a doctor" option where a doctor enters their details and medical
+  licence.
+- **Approval for doctor accounts.** There are only two doctors now (created by the seed script), because
+  nobody should be able to create a doctor account by themselves. In future, enrolling as a doctor would
+  need approval from the platform.
+- **A profile page** where users can manage all their details.
+- **Sharing a profile** with someone the user trusts, for safety.
+- **Reading alarms.** An alarm for each reading slot once its time window has passed, to remind the user;
+  if the user doesn't respond, their emergency contact is informed.
 - **A timezone per user** instead of one for the whole app.
 - **Revocable sessions.** A JWT stays valid until it expires, even after logging out elsewhere; a session
   table or refresh tokens would allow "log out everywhere".
 - **A CSRF token** on top of `SameSite=Lax` cookies.
 - **Share the slot list and validation rules** between server and client instead of keeping two copies.
-- **Doctor accounts with verification** (an admin approving doctors) instead of seed-only doctors.
 - **CSV export** of readings.
 - **Deployment** (hosted database, API and web app).
