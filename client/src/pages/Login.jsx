@@ -6,6 +6,29 @@ import FieldError from '../components/FieldError';
 import PasswordInput from '../components/PasswordInput';
 import { validateLogin } from '../validation';
 
+// The seeded demo logins (server/scripts/seed.js), offered on the login page in the local development
+// version only. Production builds (Docker) leave this out entirely; the README lists them instead.
+const DEMO = {
+  patient: { email: 'sweety@example.com', password: 'sweety123' },
+  doctor: { email: 'dr.sweety@example.com', password: 'sweety123' },
+};
+
+function DemoAccount({ role, onUse }) {
+  const demo = DEMO[role];
+  return (
+    <section className="demo-box" aria-labelledby="demo-title">
+      <h2 id="demo-title">Demo account</h2>
+      <p className="demo-login">
+        {demo.email} · {demo.password}
+      </p>
+      <p className="demo-note">Created by npm run seed.</p>
+      <button type="button" className="btn btn-ghost btn-sm" onClick={() => onUse(demo)}>
+        Use demo account
+      </button>
+    </section>
+  );
+}
+
 const ROLES = [
   { key: 'patient', label: 'Patient', title: 'Patient log in' },
   { key: 'doctor', label: 'Doctor', title: 'Doctor log in' },
@@ -51,6 +74,12 @@ export default function Login() {
   const formError =
     error && !['email', 'password', 'role'].includes(error.field) ? error.message : null;
   const current = ROLES.find((r) => r.key === role);
+
+  function fillDemo(demo) {
+    setError(null);
+    setEmail(demo.email);
+    setPassword(demo.password);
+  }
 
   return (
     <AuthLayout>
@@ -111,6 +140,7 @@ export default function Login() {
           {busy ? 'Logging in…' : 'Log in'}
         </button>
       </form>
+      {import.meta.env.DEV && <DemoAccount role={role} onUse={fillDemo} />}
       {role === 'patient' && (
         <p className="auth-switch">
           No account? <Link to="/register">Register</Link>

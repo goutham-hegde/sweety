@@ -1404,6 +1404,31 @@ label,
   box-shadow: 0 1px 3px rgba(23, 36, 28, 0.12);
 }
 
+/* The demo login box (local development version only). */
+.demo-box {
+  margin-top: 1.5rem;
+  padding: 0.875rem 1rem 1rem;
+  color: var(--muted);
+  border: 1.5px dashed var(--line-strong);
+  border-radius: var(--radius-sm);
+}
+
+.demo-box h2 {
+  margin: 0 0 0.25rem;
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+.demo-login {
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.demo-note {
+  margin-bottom: 0.625rem;
+  font-size: 0.8125rem;
+}
+
 .auth-switch {
   margin-top: 1.25rem;
   text-align: center;

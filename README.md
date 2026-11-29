@@ -97,6 +97,10 @@ than four readings and a few days with none, and has chosen Dr. Sweety as their 
 only be created by the seed script (registering always creates a patient). Running `npm run seed`
 again resets the demo users.
 
+In the development version (`npm run dev`), the login page also shows the demo account for the chosen
+side (Patient or Doctor) with a **Use demo account** button that fills in the form. Production builds,
+including the Docker app, leave it out.
+
 ## Tests
 
 ```bash

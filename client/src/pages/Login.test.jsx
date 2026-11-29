@@ -113,4 +113,22 @@ describe('login: Patient / Doctor switch', () => {
     expect(await screen.findByRole('heading', { name: 'Doctor log in' })).toBeInTheDocument();
     expect(window.location.search).toBe('?role=doctor');
   });
+
+  it('fills in the demo account for the chosen side (development version)', async () => {
+    serve(() => ({ user: DOCTOR }));
+    const user = openApp('/login');
+    await user.click(await screen.findByRole('button', { name: 'Use demo account' }));
+    expect(screen.getByLabelText('Email')).toHaveValue('sweety@example.com');
+    expect(screen.getByLabelText('Password')).toHaveValue('sweety123');
+
+    await user.click(roleButton('Doctor'));
+    expect(screen.getByText('dr.sweety@example.com · sweety123')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Use demo account' }));
+    expect(screen.getByLabelText('Email')).toHaveValue('dr.sweety@example.com');
+    await user.click(screen.getByRole('button', { name: 'Log in' }));
+    expect(api).toHaveBeenCalledWith('/auth/login', {
+      method: 'POST',
+      body: { email: 'dr.sweety@example.com', password: 'sweety123', role: 'doctor' },
+    });
+  });
 });
