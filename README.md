@@ -264,6 +264,8 @@ client/
 
 ### Assumptions
 
+- **Database.** The title says MERN, but the assignment specifies PostgreSQL, so I used PostgreSQL
+  instead of MongoDB.
 - **What "today" means.** Dates have no time of day, so "Date cannot be in the future" needs one agreed
   timezone. The server uses `APP_TIMEZONE` (default `Asia/Kolkata`). The web app has `Asia/Kolkata`
   set in `client/src/constants.js`; if you change one, change the other. A reading for today is allowed; tomorrow is not.
